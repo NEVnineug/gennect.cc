@@ -1,5 +1,8 @@
 // English copy. Mirrors the structure of uk.mjs key for key.
+import studio from './studio-en.mjs';
+
 export default {
+  studio,
   htmlLang: 'en',
   locale: 'en_US',
   path: '/en/',

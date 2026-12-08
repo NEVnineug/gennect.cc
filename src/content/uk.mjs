@@ -1,5 +1,8 @@
 // Ukrainian copy. Strings may contain trusted inline HTML (<em>, <br>, <b>).
+import studio from './studio-uk.mjs';
+
 export default {
+  studio,
   htmlLang: 'uk',
   locale: 'uk_UA',
   path: '/',

@@ -1,0 +1,482 @@
+/* Gennect — campaign configurator ("Протестувати платформу").
+ *
+ * Full-screen, step-by-step setup: brand → accounts → topics → template →
+ * CTA banner → approve & pay. The left column holds the form, the right
+ * column (desktop) or the "Preview" overlay (mobile) shows an animated
+ * phone that illustrates what the current step is for.
+ *
+ * Each step: { id, ready(), render(body), scene() }. render() draws the
+ * form once per visit; scene() returns the phone screen HTML and is called
+ * again on every change (paint()), so typing never loses focus.
+ */
+(() => {
+  'use strict';
+  const GN = window.GN;
+  const { T, $, $$, fmt, openModal, closeModal, bindLeadForm, postJSON, FORM_ENDPOINT, CHECKOUT_ENDPOINT, order, stats, mountOrder } = GN;
+  const S = T.studio;
+  const L = T.lead;
+  const NICHES = T.demo.content.niches;
+  const isUk = T.lang === 'uk';
+
+  const root = $('#studio');
+  if (!root) return;
+  const panel = $('[data-st-panel]', root);
+  const elStepOf = $('[data-st-stepof]', root);
+  const elPct = $('[data-st-pct]', root);
+  const elBar = $('[data-st-bar]', root);
+  const btnBack = $('[data-st-back]', root);
+  const btnNext = $('[data-st-next]', root);
+  const screen = $('[data-st-screen]', root);
+  const why = $('[data-st-why]', root);
+  const toast = $('[data-st-toast]', root);
+  const rail = $$('[data-st-goto]', root);
+  let body = $('[data-st-body]', root);
+  const nextHTML = btnNext.innerHTML;
+
+  const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const svg = (d, fill) => `<svg viewBox="0 0 24 24" fill="${fill ? 'currentColor' : 'none'}" stroke="${fill ? 'none' : 'currentColor'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const I = {
+    heart: svg('<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0112 7.3a4.3 4.3 0 017.5 2.5C19.5 15.4 12 20 12 20z"/>', true),
+    chat: svg('<path d="M4 5h16v11H9l-5 4z"/>', true),
+    share: svg('<path d="M14 4l7 7-7 7v-4c-5 0-8 1.5-10 5 .5-6 3.5-10 10-11z"/>', true),
+    check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+    x: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
+    link: svg('<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>'),
+    play: svg('<path d="M8 5.5v13l11-6.5z"/>', true),
+    arrow: svg('<path d="M5 12h14M13 6l6 6-6 6"/>'),
+    spark: svg('<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/>'),
+    upload: svg('<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>'),
+    edit: svg('<path d="M4 20h4L19 9l-4-4L4 16z"/>'),
+  };
+  const pf = (p) => (document.querySelector(`.pf--${p}`) || {}).outerHTML || '';
+  const logo = () => $('.logo img').getAttribute('src');
+  const label = (s) => String(s).replace(/^\S+\s/, ''); // strip leading emoji
+  const HUE = { auto: 210, finance: 150, edu: 262, beauty: 330, food: 22, games: 285, realty: 190, other: 45 };
+  const COLORS = ['#FFC800', '#FFFFFF', '#FF4D4D', '#3DDC84', '#4D7CFF', '#111111'];
+  const MIN_TOPICS = 2;
+
+  /* ------------------------------------------------------------ state */
+  const blank = () => ({
+    i: 0, reached: 0, done: false,
+    brand: '', site: '', niche: '', geo: [Object.keys(S.basics.geos)[0]],
+    deck: null, idx: 0, kept: [], scanned: false,
+    template: 'captions',
+    cta: { mode: 'gen', text: '', color: COLORS[0], pos: 'bottom', generated: false, generating: false, img: null, err: '' },
+  });
+  let st = blank();
+  const brandName = () => st.brand || S.basics.brandPh;
+  const handle = () => '@' + (brandName().toLowerCase().replace(/[^a-z0-9а-яіїєґ_.]/gi, '').slice(0, 18) || 'brand');
+  const topicsFor = () => S.topics.list[st.niche] || S.topics.list.other;
+  const currentTopic = () => {
+    if (st.deck && st.idx < st.deck.length) return st.deck[st.idx][0];
+    return (st.kept[0] || topicsFor()[0][0]);
+  };
+
+  /* ------------------------------------------------------------ phone scenes */
+  function profileScene() {
+    const g = st.geo.map((k) => (S.basics.geos[k] || '').split(' ')[0]).join(' ');
+    return `<div class="sc sc--profile">
+      <div class="sc-prof__top"><span>${esc(handle())}</span></div>
+      <div class="sc-prof__ava"><img src="${logo()}" alt="" width="44" height="44"></div>
+      <b class="sc-prof__name hl" data-hl="brand">${esc(brandName())}</b>
+      <div class="sc-prof__stats"><div><b>12</b><span>${S.phone.following}</span></div><div><b>0</b><span>${S.phone.followers}</span></div><div><b>0</b><span>${S.phone.likes}</span></div></div>
+      <span class="sc-prof__follow">${S.phone.follow}</span>
+      <p class="sc-prof__bio">${S.phone.official} ${esc(brandName())}${st.niche ? ` · ${esc(label(NICHES[st.niche]))}` : ''}<br><span class="hl" data-hl="geo">${g}</span></p>
+      <span class="sc-prof__link hl" data-hl="site">${I.link}${esc(st.site || S.basics.sitePh)}</span>
+      <div class="sc-prof__grid">${[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => `<i style="--h:${(HUE[st.niche] ?? 45) + i * 14}"></i>`).join('')}</div>
+    </div>`;
+  }
+
+  function networkScene() {
+    const rows = [];
+    for (let i = 0; i < order.tt && rows.length < 7; i++) rows.push(['tiktok', `${handle()}${i ? '.' + (i + 1) : ''}`]);
+    for (let i = 0; i < order.yt && rows.length < 7; i++) rows.push(['youtube', `${brandName()} ${isUk ? 'Канал' : 'Channel'} ${i + 1}`]);
+    const total = order.tt + order.yt;
+    const s = stats();
+    return `<div class="sc sc--network">
+      <div class="sc-net__head"><b>${S.accounts.network}</b><span>${fmt(total)}</span></div>
+      <ul class="sc-net__list">${rows.map((r, i) => `<li style="--d:${i * 70}ms">${pf(r[0])}<span>${esc(r[1])}</span><em class="${i % 3 ? 'warm' : 'live'}">${i % 3 ? S.accounts.warm : S.accounts.active}</em><i style="--p:${30 + ((i * 23) % 60)}%"></i></li>`).join('')}</ul>
+      ${total > rows.length ? `<p class="sc-net__more">${S.accounts.more.replace('{n}', fmt(total - rows.length))}</p>` : ''}
+      <div class="sc-net__foot"><div><b>${fmt(s.views)}</b><span>${isUk ? 'переглядів / міс' : 'views / month'}</span></div><div><b>${fmt(s.posts)}</b><span>${isUk ? 'роликів / міс' : 'videos / month'}</span></div></div>
+    </div>`;
+  }
+
+  function videoScene({ scanning = false, live = false, generating = false } = {}) {
+    const hue = HUE[st.niche] ?? 45;
+    const topic = currentTopic();
+    const t = st.template;
+    const c = st.cta;
+    let banner = '';
+    if (generating) banner = `<div class="sc-cta sc-cta--${c.pos} sc-cta--loading"><span>${S.cta.generating}</span></div>`;
+    else if (c.mode === 'upload' && c.img) banner = `<div class="sc-cta sc-cta--${c.pos} sc-cta--img"><img src="${c.img}" alt=""></div>`;
+    else if (c.mode === 'gen' && c.generated) {
+      const dark = ['#FFFFFF', '#FFC800', '#3DDC84'].includes(c.color);
+      banner = `<div class="sc-cta sc-cta--${c.pos}" style="--c:${c.color};--ink:${dark ? '#111' : '#fff'}"><img src="${logo()}" alt="" width="22" height="22"><span>${esc(c.text || S.cta.defaultText)}</span>${I.arrow}</div>`;
+    }
+    const words = topic.split(' ');
+    return `<div class="sc sc--video tpl-${t}${live ? ' is-live' : ''}" style="--hue:${hue}">
+      <div class="sc-v__bg"><i></i><i></i><i></i></div>
+      ${t === 'hook' ? `<div class="sc-v__hook"><b>${esc(topic)}</b><span>${S.template.hookText}</span></div>` : ''}
+      <div class="sc-v__tabs"><span>${S.phone.following}</span><b>${S.phone.forYou}</b></div>
+      ${t === 'clean' ? `<div class="sc-v__logo"><img src="${logo()}" alt="" width="18" height="18">${esc(brandName())}</div>` : ''}
+      ${t === 'captions' ? `<div class="sc-v__caps">${words.map((w, i) => `<span style="--i:${i}">${esc(w)}</span>`).join(' ')}</div>` : ''}
+      ${t === 'brandbar' ? `<div class="sc-v__bar"><img src="${logo()}" alt="" width="20" height="20"><b>${esc(brandName())}</b><span>${esc(st.site || S.basics.sitePh)}</span></div>` : ''}
+      ${banner}
+      <div class="sc-v__rail"><span class="sc-v__ava"><img src="${logo()}" alt="" width="30" height="30"></span><span>${I.heart}<em>${live ? '128K' : '24K'}</em></span><span>${I.chat}<em>${live ? '1 204' : '311'}</em></span><span>${I.share}<em>${live ? '8 930' : '940'}</em></span></div>
+      <div class="sc-v__meta"><b>${esc(handle())}</b><p>${esc(topic)} ${st.niche ? '#' + esc(label(NICHES[st.niche]).split(/[\s/]/)[0].toLowerCase()) : ''} #${esc(brandName().toLowerCase().replace(/\s+/g, ''))}</p></div>
+      <div class="sc-v__progress"><i></i></div>
+      ${scanning ? `<div class="sc-scan"><i class="sc-scan__line"></i>${[0, 1, 2, 3].map((i) => `<span class="sc-scan__box" style="--i:${i}"></span>`).join('')}<b>AI</b></div>` : ''}
+      ${live ? `<span class="sc-v__live">${S.approve.live}</span><div class="sc-hearts">${[0, 1, 2, 3, 4].map((i) => `<i style="--i:${i}">${I.heart}</i>`).join('')}</div>` : ''}
+    </div>`;
+  }
+
+  /* ------------------------------------------------------------ form helpers */
+  const head = (title, sub) => `<div class="d-head"><h2>${title}</h2>${sub ? `<p>${sub}</p>` : ''}</div>`;
+  const chips = (items, on, attr) => `<div class="d-chips">${items.map(([v, l]) => `<button type="button" class="d-chip" ${attr}="${esc(v)}" aria-pressed="${on(v)}">${l}</button>`).join('')}</div>`;
+
+  /* ------------------------------------------------------------ steps */
+  const STEPS = [
+    {
+      id: 'basics',
+      ready: () => !!st.niche,
+      scene: profileScene,
+      render(b) {
+        const B = S.basics;
+        b.innerHTML = `${head(B.title, B.sub)}
+          <div class="d-row">
+            <div><label class="d-label" for="st-brand">${B.brand}</label><input class="input" id="st-brand" maxlength="40" placeholder="${esc(B.brandPh)}" value="${esc(st.brand)}"></div>
+            <div><label class="d-label" for="st-site">${B.site}</label><input class="input" id="st-site" maxlength="120" placeholder="${esc(B.sitePh)}" value="${esc(st.site)}"></div>
+          </div>
+          <div><span class="d-label">${B.niche}</span><div class="d-options">${Object.entries(NICHES).map(([k, v]) => `<button type="button" class="d-opt" data-niche="${k}" aria-pressed="${k === st.niche}">${v}</button>`).join('')}</div></div>
+          <div><span class="d-label">${B.geo}</span>${chips(Object.entries(B.geos), (v) => st.geo.includes(v), 'data-geo')}</div>`;
+        $('#st-brand', b).addEventListener('input', (e) => { st.brand = e.target.value.trim(); paint('brand'); });
+        $('#st-site', b).addEventListener('input', (e) => { st.site = e.target.value.trim(); paint('site'); });
+        b.addEventListener('click', (e) => {
+          const n = e.target.closest('[data-niche]');
+          if (n) {
+            if (st.niche !== n.dataset.niche) { st.deck = null; st.kept = []; st.scanned = false; }
+            st.niche = n.dataset.niche;
+            $$('[data-niche]', b).forEach((x) => x.setAttribute('aria-pressed', String(x === n)));
+            paint();
+          }
+          const g = e.target.closest('[data-geo]');
+          if (g) {
+            const v = g.dataset.geo;
+            st.geo = st.geo.includes(v) ? st.geo.filter((x) => x !== v) : [...st.geo, v];
+            if (!st.geo.length) st.geo = [v];
+            $$('[data-geo]', b).forEach((x) => x.setAttribute('aria-pressed', String(st.geo.includes(x.dataset.geo))));
+            paint('geo');
+          }
+        });
+      },
+    },
+    {
+      id: 'accounts',
+      ready: () => stats().accounts > 0,
+      scene: networkScene,
+      render(b) {
+        b.innerHTML = `${head(S.accounts.title, S.accounts.sub)}<div class="st-order"></div>`;
+        const box = $('.st-order', b);
+        box.appendChild($('#tpl-order').content.cloneNode(true));
+        const off = mountOrder(box);
+        const upd = () => paint();
+        box.addEventListener('click', upd);
+        box.addEventListener('input', upd);
+        return off;
+      },
+    },
+    {
+      id: 'topics',
+      ready: () => st.kept.length >= MIN_TOPICS,
+      scene: () => videoScene({ scanning: !st.scanned }),
+      render(b) {
+        const P = S.topics;
+        if (!st.deck) { st.deck = topicsFor(); st.idx = 0; }
+        b.innerHTML = `${head(P.title, P.sub)}<div class="st-topics" data-topics></div>`;
+        const box = $('[data-topics]', b);
+        const timers = [];
+        const draw = () => {
+          if (!st.scanned) {
+            box.innerHTML = `<div class="st-scan"><div class="st-scan__ring"></div><b data-count>0</b><span>${P.scanning}</span></div>`;
+            const el = $('[data-count]', box);
+            const t0 = performance.now();
+            const tick = () => {
+              const k = Math.min(1, (performance.now() - t0) / 1800);
+              el.textContent = fmt(Math.round(12480 * k));
+              if (k < 1) timers.push(requestAnimationFrame(tick));
+              else { st.scanned = true; draw(); paint(); }
+            };
+            timers.push(requestAnimationFrame(tick));
+            return;
+          }
+          const n = st.deck.length;
+          const meta = `<p class="st-topics__meta">${P.scanned.replace('{n}', fmt(12480)).replace('{k}', n)} · <b>${P.picked.replace('{n}', st.kept.length)}</b></p>`;
+          if (st.idx < n) {
+            const [title, views] = st.deck[st.idx];
+            box.innerHTML = `${meta}
+              <div class="st-cards">
+                ${st.deck.slice(st.idx + 1, st.idx + 3).map((_, i) => `<div class="st-card st-card--back" style="--k:${i + 1}"></div>`).reverse().join('')}
+                <div class="st-card" data-card style="--hue:${(HUE[st.niche] ?? 45) + st.idx * 18}">
+                  <span class="st-card__n">${st.idx + 1} / ${n}</span>
+                  <b>${esc(title)}</b>
+                  <span class="st-card__v">🔥 ${views} ${P.views}</span>
+                </div>
+              </div>
+              <div class="st-swipe">
+                <button type="button" class="st-swipe__btn st-swipe__btn--skip" data-skip aria-label="${P.skip}">${I.x}<span>${P.skip}</span></button>
+                <button type="button" class="st-swipe__btn st-swipe__btn--keep" data-keep aria-label="${P.keep}">${I.check}<span>${P.keep}</span></button>
+              </div>
+              <p class="st-hint">← ${P.skip} · ${P.keep} →</p>`;
+          } else {
+            box.innerHTML = `${meta}
+              <p class="st-topics__done">${P.done}</p>
+              ${chips(st.deck.map(([t]) => [t, t]), (v) => st.kept.includes(v), 'data-topic')}
+              ${st.kept.length < MIN_TOPICS ? `<p class="form-error">${P.need.replace('{n}', MIN_TOPICS)}</p>` : ''}
+              <button type="button" class="d-link" data-again>${P.again}</button>`;
+          }
+        };
+        const decide = (keep) => {
+          if (!st.scanned || st.idx >= st.deck.length) return;
+          const card = $('[data-card]', box);
+          const t = st.deck[st.idx][0];
+          if (keep && !st.kept.includes(t)) st.kept.push(t);
+          card.classList.add(keep ? 'is-keep' : 'is-skip');
+          timers.push(setTimeout(() => { st.idx += 1; draw(); paint(); }, 260));
+        };
+        box.addEventListener('click', (e) => {
+          if (e.target.closest('[data-keep]')) decide(true);
+          if (e.target.closest('[data-skip]')) decide(false);
+          const tp = e.target.closest('[data-topic]');
+          if (tp) {
+            const v = tp.dataset.topic;
+            st.kept = st.kept.includes(v) ? st.kept.filter((x) => x !== v) : [...st.kept, v];
+            draw(); paint();
+          }
+          if (e.target.closest('[data-again]')) { st.idx = 0; draw(); paint(); }
+        });
+        const onKey = (e) => {
+          if (e.target.matches('input, textarea')) return;
+          if (e.key === 'ArrowRight') decide(true);
+          if (e.key === 'ArrowLeft') decide(false);
+        };
+        document.addEventListener('keydown', onKey);
+        draw();
+        return () => { timers.forEach((t) => { clearTimeout(t); cancelAnimationFrame(t); }); document.removeEventListener('keydown', onKey); };
+      },
+    },
+    {
+      id: 'template',
+      ready: () => !!st.template,
+      scene: () => videoScene(),
+      render(b) {
+        const P = S.template;
+        b.innerHTML = `${head(P.title, P.sub)}
+          <div class="st-tpls">${Object.entries(P.items).map(([k, [n, d]]) => `<button type="button" class="st-tpl" data-tpl="${k}" aria-pressed="${k === st.template}">
+            <span class="st-tpl__mini tpl-${k}"><i class="m1"></i><i class="m2"></i><i class="m3"></i></span>
+            <b>${n}</b><small>${d}</small></button>`).join('')}</div>`;
+        b.addEventListener('click', (e) => {
+          const t = e.target.closest('[data-tpl]');
+          if (!t) return;
+          st.template = t.dataset.tpl;
+          $$('[data-tpl]', b).forEach((x) => x.setAttribute('aria-pressed', String(x === t)));
+          paint();
+        });
+      },
+    },
+    {
+      id: 'cta',
+      ready: () => (st.cta.mode === 'gen' ? st.cta.generated : !!st.cta.img),
+      scene: () => videoScene({ generating: st.cta.generating }),
+      render(b) {
+        const P = S.cta;
+        const c = st.cta;
+        const timers = [];
+        const draw = () => {
+          b.innerHTML = `${head(P.title, P.sub)}
+            <div class="d-tabs st-tabs" role="tablist">
+              <button type="button" role="tab" data-mode="gen" aria-pressed="${c.mode === 'gen'}">${I.spark}${P.tabGen}</button>
+              <button type="button" role="tab" data-mode="upload" aria-pressed="${c.mode === 'upload'}">${I.upload}${P.tabUpload}</button>
+            </div>
+            ${c.mode === 'gen' ? `
+              <div><label class="d-label" for="st-cta">${P.text}</label><input class="input" id="st-cta" maxlength="48" placeholder="${esc(P.textPh)}" value="${esc(c.text)}"></div>
+              <div><span class="d-label">${P.color}</span><div class="st-swatches">${COLORS.map((col) => `<button type="button" class="st-swatch" data-color="${col}" style="--c:${col}" aria-pressed="${col === c.color}" aria-label="${col}"></button>`).join('')}</div></div>
+              <div><span class="d-label">${P.pos}</span>${chips(Object.entries(P.positions), (v) => v === c.pos, 'data-pos')}</div>
+              <button type="button" class="btn btn--primary" data-gen ${c.generating ? 'disabled' : ''}>${I.spark}${c.generated ? P.regen : P.gen}</button>`
+            : `
+              <label class="st-drop${c.img ? ' has-img' : ''}">
+                <input type="file" accept="image/png,image/jpeg,image/webp" data-file hidden>
+                ${c.img ? `<img src="${c.img}" alt=""><b>${P.uploaded}</b>` : `${I.upload}<b>${P.upload}</b><small>${P.uploadHint}</small>`}
+              </label>
+              ${c.err ? `<p class="form-error">${c.err}</p>` : ''}
+              <div><span class="d-label">${P.pos}</span>${chips(Object.entries(P.positions), (v) => v === c.pos, 'data-pos')}</div>`}`;
+          const input = $('#st-cta', b);
+          if (input) input.addEventListener('input', () => { c.text = input.value.trim(); if (c.generated) paint(); });
+          const file = $('[data-file]', b);
+          if (file) file.addEventListener('change', () => {
+            const f = file.files[0];
+            if (!f) return;
+            if (f.size > 2 * 1024 * 1024) { c.err = P.tooBig; draw(); return; }
+            const r = new FileReader();
+            r.onload = () => { c.img = r.result; c.err = ''; draw(); paint(); };
+            r.readAsDataURL(f);
+          });
+        };
+        b.addEventListener('click', (e) => {
+          const m = e.target.closest('[data-mode]');
+          if (m) { c.mode = m.dataset.mode; draw(); paint(); }
+          const col = e.target.closest('[data-color]');
+          if (col) { c.color = col.dataset.color; $$('[data-color]', b).forEach((x) => x.setAttribute('aria-pressed', String(x === col))); paint(); }
+          const pos = e.target.closest('[data-pos]');
+          if (pos) { c.pos = pos.dataset.pos; $$('[data-pos]', b).forEach((x) => x.setAttribute('aria-pressed', String(x === pos))); paint(); }
+          if (e.target.closest('[data-gen]')) {
+            c.generating = true; draw(); paint();
+            timers.push(setTimeout(() => { c.generating = false; c.generated = true; draw(); paint(); }, 1400));
+          }
+        });
+        draw();
+        return () => timers.forEach(clearTimeout);
+      },
+    },
+    {
+      id: 'approve',
+      lead: true,
+      ready: () => false,
+      scene: () => videoScene({ live: true }),
+      render(b) {
+        const P = S.approve;
+        const R = P.rows;
+        const c = st.cta;
+        const tpl = S.template.items[st.template][0];
+        const ctaText = c.mode === 'upload' ? P.ctaUploaded : `«${esc(c.text || S.cta.defaultText)}»`;
+        const rows = [
+          [R.brand, `${esc(brandName())}${st.site ? ` · ${esc(st.site)}` : ''}`, 0],
+          [R.niche, esc(label(NICHES[st.niche] || '')), 0],
+          [R.geo, st.geo.map((g) => S.basics.geos[g]).join(', '), 0],
+          [R.accounts, `TikTok ${order.tt} · YouTube ${order.yt} · ${T.demo.checkout.months.replace('{m}', order.months)}`, 1],
+          [R.topics, st.kept.map(esc).join(', '), 2],
+          [R.template, tpl, 3],
+          [R.cta, ctaText, 4],
+        ];
+        b.innerHTML = `${head(P.title, P.sub)}
+          <dl class="st-sum">${rows.map(([k, v, i]) => `<div><dt>${k}</dt><dd>${v}</dd><button type="button" class="st-sum__edit" data-edit="${i}" aria-label="${P.edit}: ${k}">${I.edit}</button></div>`).join('')}</dl>
+          <p class="d-sum">${P.forecast.replace('{v}', fmt(stats().views))}</p>
+          <h3 class="st-sub">${P.contacts}</h3>
+          <form class="lead-form" novalidate data-lead-form data-sending="${esc(P.sending)}">
+            <input type="hidden" name="selectedOffer" value="">
+            <div class="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off" data-trap></label></div>
+            <div class="field"><label for="st-name">${L.name}</label><input class="input" id="st-name" name="name" type="text" autocomplete="name" maxlength="120" required placeholder="${esc(L.namePh)}"><small class="field__err">${L.errRequired}</small></div>
+            <div class="d-row">
+              <div class="field"><label for="st-email">${L.email}</label><input class="input" id="st-email" name="email" type="email" autocomplete="email" maxlength="190" required placeholder="${esc(L.emailPh)}"><small class="field__err">${L.errEmail}</small></div>
+              <div class="field"><label for="st-phone">${L.phone}</label><input class="input" id="st-phone" name="contact" type="tel" autocomplete="tel" maxlength="40" required placeholder="${esc(L.phonePh)}"><small class="field__err">${L.errPhone}</small></div>
+            </div>
+            <p class="form-error" role="alert" hidden data-form-error></p>
+            <button class="btn btn--primary btn--lg btn--block" type="submit">${P.submit}</button>
+            <p class="form-note">${L.note}</p>
+          </form>
+          <div class="form-done" hidden data-form-done>
+            <div class="confetti" aria-hidden="true">${Array.from({ length: 24 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div>
+            <span class="form-done__ico">${I.check}</span>
+            <h3>${P.doneTitle}</h3>
+            <p>${P.doneText}</p>
+            <ol class="d-next">${P.doneSteps.map((t) => `<li>${t}</li>`).join('')}</ol>
+            <button type="button" class="btn btn--ghost" data-modal-close>${P.closeDone}</button>
+          </div>`;
+        b.addEventListener('click', (e) => {
+          const ed = e.target.closest('[data-edit]');
+          if (ed) go(Number(ed.dataset.edit));
+        });
+        const summary = () => `Studio: TT ${order.tt} + YT ${order.yt} · ${order.months}m · ${label(NICHES[st.niche] || '')} · ${brandName()}`;
+        bindLeadForm($('form', b), summary, () => {
+          st.done = true;
+          elPct.textContent = '100%'; elBar.style.width = '100%';
+          rail.forEach((r) => r.classList.add('is-done'));
+          btnBack.hidden = true;
+          $('.sc', screen)?.classList.add('is-celebrate');
+        }, async (payload) => {
+          if (CHECKOUT_ENDPOINT) {
+            const { selectedOffer, ...contact } = payload;
+            const data = await postJSON(CHECKOUT_ENDPOINT, {
+              ...contact,
+              order: { tiktok: order.tt, youtube: order.yt, months: order.months, niche: st.niche, brand: st.brand, website: st.site },
+              campaign: { geo: st.geo, topics: st.kept, template: st.template, cta: { mode: c.mode, text: c.text || S.cta.defaultText, color: c.color, position: c.pos, image: c.mode === 'upload' ? c.img : null } },
+            });
+            if (data && typeof data.paymentUrl === 'string' && data.paymentUrl.startsWith('https://')) {
+              window.location.href = data.paymentUrl;
+              return 'redirect';
+            }
+            return;
+          }
+          await postJSON(FORM_ENDPOINT, payload);
+        });
+      },
+    },
+  ];
+
+  /* ------------------------------------------------------------ runner */
+  let cleanup = null;
+  const pct = () => Math.round((Math.min(st.reached, STEPS.length - 1) / (STEPS.length - 1)) * 100);
+
+  function paint(highlight) {
+    const step = STEPS[st.i];
+    screen.innerHTML = step.scene();
+    if (highlight) $$(`.hl[data-hl="${highlight}"]`, screen).forEach((el) => el.classList.add('is-hl'));
+    btnNext.disabled = !step.ready();
+  }
+
+  function showToast(text) {
+    toast.textContent = text;
+    toast.hidden = false;
+    toast.classList.remove('is-on'); void toast.offsetWidth; toast.classList.add('is-on');
+  }
+
+  function go(i) {
+    if (cleanup) { cleanup(); cleanup = null; }
+    const gained = i > st.reached;
+    const before = pct();
+    st.i = i;
+    st.reached = Math.max(st.reached, i);
+    const step = STEPS[i];
+    const fresh = body.cloneNode(false);
+    body.replaceWith(fresh);
+    body = fresh;
+    cleanup = step.render(body) || null;
+    body.scrollTop = 0;
+    // phone callouts: why this step matters
+    why.innerHTML = (S[step.id].why || []).map((w, k) => `<li class="callout callout--${k}" style="--d:${k * 120}ms"><i></i><span>${w}</span></li>`).join('');
+    elStepOf.textContent = S.stepOf.replace('{n}', i + 1).replace('{total}', STEPS.length);
+    elPct.textContent = pct() + '%';
+    elBar.style.width = pct() + '%';
+    rail.forEach((r, k) => {
+      r.disabled = k > st.reached;
+      r.classList.toggle('is-current', k === i);
+      r.classList.toggle('is-done', k < st.reached);
+      if (k === i) r.setAttribute('aria-current', 'step'); else r.removeAttribute('aria-current');
+    });
+    btnBack.hidden = i === 0;
+    btnNext.hidden = !!step.lead;
+    btnNext.innerHTML = nextHTML;
+    paint();
+    if (gained) showToast(S.gained.replace('{p}', pct() - before));
+    body.focus({ preventScroll: true });
+  }
+
+  btnNext.addEventListener('click', () => { if (!btnNext.disabled && st.i < STEPS.length - 1) go(st.i + 1); });
+  btnBack.addEventListener('click', () => { if (st.i > 0) go(st.i - 1); });
+  rail.forEach((r) => r.addEventListener('click', () => { if (!r.disabled) go(Number(r.dataset.stGoto)); }));
+  $$('[data-st-preview]', root).forEach((b) => b.addEventListener('click', () => panel.classList.toggle('is-preview')));
+  root.addEventListener('modal:close', () => {
+    if (cleanup) { cleanup(); cleanup = null; }
+    panel.classList.remove('is-preview');
+    if (st.done) st = blank(); // a finished campaign starts fresh next time
+  });
+
+  function open(opener) {
+    go(st.done ? 0 : st.i);
+    openModal(root, opener);
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-studio-open]');
+    if (b) open(b);
+  });
+  GN.openStudio = open;
+})();

@@ -126,7 +126,7 @@ function header(c) {
     <div class="site-header__actions">
       <div class="lang" role="group" aria-label="Language">${map(c.langs, (l) => `<a href="${l.href}"${l.current ? ' aria-current="page"' : ''} hreflang="${l.hreflang}">${l.label}</a>`)}</div>
       <button class="btn btn--ghost btn--sm hide-sm" type="button" data-buy>${c.nav.buy}</button>
-      <button class="btn btn--primary btn--sm" type="button" data-demo-open="hub">${c.nav.demo}</button>
+      <button class="btn btn--primary btn--sm" type="button" data-studio-open>${c.nav.demo}</button>
       <button class="burger" type="button" aria-label="${c.nav.menu}" aria-expanded="false" aria-controls="mobile-nav" data-burger><i></i><i></i></button>
     </div>
   </div>
@@ -147,7 +147,7 @@ function hero(c) {
       <h1 class="h1">${h.title}</h1>
       <p class="hero__sub">${h.sub}</p>
       <div class="hero__ctas">
-        <button class="btn btn--primary btn--lg" type="button" data-demo-open="hub">${icon.play}${h.cta1}</button>
+        <button class="btn btn--primary btn--lg" type="button" data-studio-open>${icon.play}${h.cta1}</button>
         <a class="btn btn--ghost btn--lg" href="#calculator">${h.cta2}</a>
       </div>
       <p class="hero__note">${icon.check}${h.note}</p>
@@ -254,7 +254,7 @@ function compare(c) {
       <div class="cmp__head" role="row"><span role="columnheader">${m.adTitle}</span><span role="columnheader">${icon.sparkles}${m.usTitle}</span></div>
       ${map(m.rows, (r) => `<div class="cmp__row" role="row"><span role="cell" class="cmp__bad">${icon.x}${r[0]}</span><span role="cell" class="cmp__good">${icon.check}${r[1]}</span></div>`)}
     </div>
-    <div class="center"><button class="btn btn--primary btn--lg" type="button" data-demo-open="hub">${icon.play}${m.cta}</button></div>
+    <div class="center"><button class="btn btn--primary btn--lg" type="button" data-studio-open>${icon.play}${m.cta}</button></div>
   </div>
 </section>`;
 }
@@ -407,7 +407,7 @@ function footer(c) {
 
 function overlays(c) {
   return `<div class="sticky-cta" data-sticky-cta hidden>
-  <button class="btn btn--ghost" type="button" data-demo-open="hub">${icon.play}${c.nav.demo}</button>
+  <button class="btn btn--ghost" type="button" data-studio-open>${icon.play}${c.nav.demo}</button>
   <button class="btn btn--primary" type="button" data-buy>${c.nav.buy}</button>
 </div>
 
@@ -424,6 +424,36 @@ function overlays(c) {
       <button class="btn btn--ghost" type="button" data-demo-back>${icon.arrowLeft}${c.demo.back}</button>
       <button class="btn btn--primary" type="button" data-demo-next>${c.demo.next}${icon.arrow}</button>
     </div>
+  </div>
+</div>
+
+<div class="studio" id="studio" role="dialog" aria-modal="true" aria-labelledby="studio-title" hidden data-modal="studio">
+  <div class="studio__backdrop" data-modal-close></div>
+  <div class="studio__panel" data-st-panel>
+    <section class="studio__left">
+      <header class="studio__top">
+        <img src="${B}assets/logo-mark.png" alt="" width="34" height="34">
+        <div class="studio__meta"><b id="studio-title">${c.studio.name}</b><span data-st-stepof></span></div>
+        <button class="round round--sm" type="button" data-modal-close aria-label="${c.studio.close}">${icon.x}</button>
+      </header>
+      <div class="studio__ready"><span>${c.studio.readiness}</span><b data-st-pct>0%</b><div class="progress"><i data-st-bar></i></div></div>
+      <ol class="studio__rail">${map(c.studio.steps, (s, i) => `<li><button type="button" data-st-goto="${i}" disabled><span class="studio__n">${i + 1}</span><span class="studio__ok">${icon.check}</span><em>${s[1]}</em></button></li>`)}</ol>
+      <div class="studio__body" data-st-body tabindex="-1"></div>
+      <footer class="studio__foot">
+        <button class="btn btn--ghost" type="button" data-st-back>${icon.arrowLeft}${c.studio.back}</button>
+        <button class="btn btn--ghost studio__pv" type="button" data-st-preview>${icon.eye}${c.studio.preview}</button>
+        <button class="btn btn--primary" type="button" data-st-next>${c.studio.next}${icon.arrow}</button>
+      </footer>
+    </section>
+    <section class="studio__stage" data-st-stage>
+      <button class="btn btn--ghost btn--sm studio__pv-close" type="button" data-st-preview>${icon.x}${c.studio.hidePreview}</button>
+      <div class="stage__glow" aria-hidden="true"></div>
+      <div class="stage__wrap">
+        <ul class="callouts" data-st-why></ul>
+        <div class="sphone" aria-hidden="true"><div class="sphone__notch"></div><div class="sphone__screen" data-st-screen></div></div>
+        <div class="stage__toast" data-st-toast hidden></div>
+      </div>
+    </section>
   </div>
 </div>
 
@@ -457,7 +487,7 @@ export function renderPage(c, { version }) {
   ].join('; ');
   // Strings the scripts need (calculator labels, demo popups, form messages).
   const { js: leadJs, ...leadText } = c.lead;
-  const i18n = { lang: c.htmlLang, calc: c.calc.js, demo: c.demo, lead: { ...leadText, ...leadJs } };
+  const i18n = { lang: c.htmlLang, calc: c.calc.js, demo: c.demo, studio: c.studio, lead: { ...leadText, ...leadJs } };
 
   return `<!doctype html>
 <html lang="${c.htmlLang}">
@@ -511,6 +541,7 @@ ${overlays(c)}
 <script type="application/json" id="i18n">${json(i18n)}</script>
 <script src="${v('js/site.js')}" defer></script>
 <script src="${v('js/demos.js')}" defer></script>
+<script src="${v('js/studio.js')}" defer></script>
 </body>
 </html>
 `;

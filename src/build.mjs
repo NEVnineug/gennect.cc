@@ -11,7 +11,7 @@ import en from './content/en.mjs';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 // Cache-busting version: hash of the CSS and JS that pages reference.
 const version = createHash('sha1')
-  .update(['css/site.css', 'js/site.js', 'js/demos.js'].map((f) => readFileSync(join(root, f))).join(''))
+  .update(['css/site.css', 'js/site.js', 'js/demos.js', 'js/studio.js'].map((f) => readFileSync(join(root, f))).join(''))
   .digest('hex').slice(0, 10);
 
 for (const [content, out] of [[uk, 'index.html'], [en, 'en/index.html']]) {
