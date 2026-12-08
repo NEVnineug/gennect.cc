@@ -13,7 +13,10 @@
   // the page never sends or shows prices. While it is empty, orders go to
   // FORM_ENDPOINT as leads and a manager sends the payment link.
   // Request body: { name, email, contact, lang, order: { tiktok, youtube,
-  // months, niche, brand, website } }. It must live on https://app.gennect.cc
+  // months, niche, brand, website, discountPercent? }, campaign? }. The
+  // configurator sends discountPercent (volume tiers in DISCOUNTS below) as a
+  // hint only: the backend must apply the same tiers itself.
+  // It must live on https://app.gennect.cc
   // (Content-Security-Policy connect-src in src/render.mjs).
   const CHECKOUT_ENDPOINT = '';
   const fmt = (n) => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, isUk ? ' ' : ',');
@@ -65,6 +68,11 @@
     accountsPerGeo: 140, maxGeo: 5,
   };
   const MAX_ACC = 1000;
+  // Volume discount by total accounts (TikTok + YouTube): [from, percent].
+  // Shown in the configurator; the final price is computed server-side.
+  const DISCOUNTS = [[10, 5], [20, 7.5], [30, 10], [40, 12.5], [50, 15]];
+  const discountFor = (n) => DISCOUNTS.reduce((d, [from, p]) => (n >= from ? p : d), 0);
+  const nextDiscount = (n) => DISCOUNTS.find(([from]) => n < from) || null;
   // One shared order; every builder on the page (and in the checkout popup)
   // edits and displays it.
   const order = { tt: 6, yt: 4, months: 1 };
@@ -75,6 +83,7 @@
       accounts,
       posts: o.tt * RATES.tt.posts + o.yt * RATES.yt.posts,
       views: o.tt * RATES.tt.views + o.yt * RATES.yt.views,
+      discount: discountFor(accounts),
       geo: accounts ? Math.max(1, Math.min(RATES.maxGeo, Math.ceil(accounts / RATES.accountsPerGeo))) : 0,
     };
   };
@@ -84,6 +93,7 @@
     order.yt = Math.max(0, Math.min(MAX_ACC, Math.round(order.yt) || 0));
     listeners.forEach((fn) => fn(skip));
   };
+  const onOrder = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
   const orderSummary = () => T.calc.offer.replace('{tt}', order.tt).replace('{yt}', order.yt).replace('{m}', order.months);
 
   // Binds a builder ([data-ob] controls) and/or outputs ([data-ob-out])
@@ -299,5 +309,5 @@
     if (b) openLead(b.dataset.offer || '', b);
   });
 
-  window.GN = { T, $, $$, fmt, openModal, closeModal, bindLeadForm, openLead, postJSON, FORM_ENDPOINT, CHECKOUT_ENDPOINT, order, stats, mountOrder, orderSummary };
+  window.GN = { T, $, $$, fmt, openModal, closeModal, bindLeadForm, openLead, postJSON, FORM_ENDPOINT, CHECKOUT_ENDPOINT, order, stats, mountOrder, orderSummary, DISCOUNTS, discountFor, nextDiscount, onOrder, setOrder };
 })();

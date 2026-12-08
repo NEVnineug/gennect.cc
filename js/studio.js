@@ -12,7 +12,7 @@
 (() => {
   'use strict';
   const GN = window.GN;
-  const { T, $, $$, fmt, openModal, closeModal, bindLeadForm, postJSON, FORM_ENDPOINT, CHECKOUT_ENDPOINT, order, stats, mountOrder } = GN;
+  const { T, $, $$, fmt, openModal, closeModal, bindLeadForm, postJSON, FORM_ENDPOINT, CHECKOUT_ENDPOINT, order, stats, mountOrder, DISCOUNTS, discountFor, nextDiscount, onOrder, setOrder } = GN;
   const S = T.studio;
   const L = T.lead;
   const NICHES = T.demo.content.niches;
@@ -54,6 +54,14 @@
   const HUE = { auto: 210, finance: 150, edu: 262, beauty: 330, food: 22, games: 285, realty: 190, other: 45 };
   const COLORS = ['#FFC800', '#FFFFFF', '#FF4D4D', '#3DDC84', '#4D7CFF', '#111111'];
   const MIN_TOPICS = 2;
+  const D = S.accounts.discount;
+  const pctFmt = (p) => '−' + p.toLocaleString(T.lang === 'uk' ? 'uk-UA' : 'en-US') + '%';
+  const accWord = (n) => {
+    const [one, few, many] = D.forms;
+    if (!isUk) return n === 1 ? one : few;
+    const a = n % 10, b = n % 100;
+    return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many;
+  };
 
   /* ------------------------------------------------------------ state */
   const blank = () => ({
@@ -94,7 +102,7 @@
     const total = order.tt + order.yt;
     const s = stats();
     return `<div class="sc sc--network">
-      <div class="sc-net__head"><b>${S.accounts.network}</b><span>${fmt(total)}</span></div>
+      <div class="sc-net__head"><b>${S.accounts.network}</b>${s.discount ? `<em class="sc-net__disc" style="--d:0ms">${pctFmt(s.discount)}</em>` : ''}<span>${fmt(total)}</span></div>
       <ul class="sc-net__list">${rows.map((r, i) => `<li style="--d:${i * 70}ms">${pf(r[0])}<span>${esc(r[1])}</span><em class="${i % 3 ? 'warm' : 'live'}">${i % 3 ? S.accounts.warm : S.accounts.active}</em><i style="--p:${30 + ((i * 23) % 60)}%"></i></li>`).join('')}</ul>
       ${total > rows.length ? `<p class="sc-net__more">${S.accounts.more.replace('{n}', fmt(total - rows.length))}</p>` : ''}
       <div class="sc-net__foot"><div><b>${fmt(s.views)}</b><span>${isUk ? 'переглядів / міс' : 'views / month'}</span></div><div><b>${fmt(s.posts)}</b><span>${isUk ? 'роликів / міс' : 'videos / month'}</span></div></div>
@@ -175,14 +183,54 @@
       ready: () => stats().accounts > 0,
       scene: networkScene,
       render(b) {
-        b.innerHTML = `${head(S.accounts.title, S.accounts.sub)}<div class="st-order"></div>`;
+        b.innerHTML = `${head(S.accounts.title, S.accounts.sub)}<div class="st-order"></div>
+          <section class="st-disc" data-disc aria-live="polite">
+            <div class="st-disc__top"><span class="d-label">${D.title}</span><b class="st-disc__now" data-disc-now></b></div>
+            <ol class="st-disc__tiers">${DISCOUNTS.map(([n, p]) => `<li><button type="button" data-disc-tier="${n}" aria-label="${D.tier.replace('{n}', n)}"><b>${pctFmt(p)}</b><span>${n}+</span></button></li>`).join('')}</ol>
+            <div class="st-disc__bar"><i data-disc-bar></i></div>
+            <p class="st-disc__msg" data-disc-msg></p>
+            <p class="st-disc__note">${D.note}</p>
+          </section>`;
         const box = $('.st-order', b);
         box.appendChild($('#tpl-order').content.cloneNode(true));
         const off = mountOrder(box);
-        const upd = () => paint();
-        box.addEventListener('click', upd);
-        box.addEventListener('input', upd);
-        return off;
+        const disc = $('[data-disc]', b);
+        const max = DISCOUNTS[DISCOUNTS.length - 1][0];
+        let lastD = stats().discount;
+        const draw = () => {
+          const s = stats();
+          const n = s.accounts;
+          const nx = nextDiscount(n);
+          $('[data-disc-now]', disc).textContent = s.discount ? pctFmt(s.discount) : '0%';
+          disc.classList.toggle('is-on', s.discount > 0);
+          $$('[data-disc-tier]', disc).forEach((t) => {
+            const from = Number(t.dataset.discTier);
+            t.classList.toggle('is-got', n >= from);
+            t.classList.toggle('is-cur', discountFor(n) === discountFor(from) && n >= from);
+          });
+          $('[data-disc-bar]', disc).style.width = Math.min(100, (n / max) * 100) + '%';
+          $('[data-disc-msg]', disc).textContent = nx
+            ? D.next.replace('{n}', fmt(nx[0] - n)).replace('{acc}', accWord(nx[0] - n)).replace('{d}', pctFmt(nx[1]))
+            : D.max.replace('{d}', pctFmt(s.discount));
+          if (s.discount > lastD) {
+            showToast(D.toast.replace('{d}', pctFmt(s.discount)));
+            disc.classList.remove('is-pop'); void disc.offsetWidth; disc.classList.add('is-pop');
+          }
+          lastD = s.discount;
+          paint();
+        };
+        // Tier buttons: scale the current TikTok / YouTube mix to that size.
+        disc.addEventListener('click', (e) => {
+          const t = e.target.closest('[data-disc-tier]');
+          if (!t) return;
+          const n = Number(t.dataset.discTier);
+          const total = order.tt + order.yt;
+          const tt = total ? Math.round((n * order.tt) / total) : n;
+          setOrder({ tt, yt: n - tt });
+        });
+        const offD = onOrder(draw);
+        draw();
+        return () => { off(); offD(); };
       },
     },
     {
@@ -352,7 +400,7 @@
           [R.brand, `${esc(brandName())}${st.site ? ` · ${esc(st.site)}` : ''}`, 0],
           [R.niche, esc(label(NICHES[st.niche] || '')), 0],
           [R.geo, st.geo.map((g) => S.basics.geos[g]).join(', '), 0],
-          [R.accounts, `TikTok ${order.tt} · YouTube ${order.yt} · ${T.demo.checkout.months.replace('{m}', order.months)}`, 1],
+          [R.accounts, `TikTok ${order.tt} · YouTube ${order.yt} · ${T.demo.checkout.months.replace('{m}', order.months)}${stats().discount ? ` · <b class="st-sum__disc">${D.row.replace('{d}', pctFmt(stats().discount))}</b>` : ''}`, 1],
           [R.topics, st.kept.map(esc).join(', '), 2],
           [R.template, tpl, 3],
           [R.cta, ctaText, 4],
@@ -385,7 +433,7 @@
           const ed = e.target.closest('[data-edit]');
           if (ed) go(Number(ed.dataset.edit));
         });
-        const summary = () => `Studio: TT ${order.tt} + YT ${order.yt} · ${order.months}m · ${label(NICHES[st.niche] || '')} · ${brandName()}`;
+        const summary = () => `Studio: TT ${order.tt} + YT ${order.yt} · ${order.months}m${stats().discount ? ` · -${stats().discount}%` : ''} · ${label(NICHES[st.niche] || '')} · ${brandName()}`;
         bindLeadForm($('form', b), summary, () => {
           st.done = true;
           elPct.textContent = '100%'; elBar.style.width = '100%';
@@ -397,7 +445,7 @@
             const { selectedOffer, ...contact } = payload;
             const data = await postJSON(CHECKOUT_ENDPOINT, {
               ...contact,
-              order: { tiktok: order.tt, youtube: order.yt, months: order.months, niche: st.niche, brand: st.brand, website: st.site },
+              order: { tiktok: order.tt, youtube: order.yt, months: order.months, discountPercent: stats().discount, niche: st.niche, brand: st.brand, website: st.site },
               campaign: { geo: st.geo, topics: st.kept, template: st.template, cta: { mode: c.mode, text: c.text || S.cta.defaultText, color: c.color, position: c.pos, image: c.mode === 'upload' ? c.img : null } },
             });
             if (data && typeof data.paymentUrl === 'string' && data.paymentUrl.startsWith('https://')) {

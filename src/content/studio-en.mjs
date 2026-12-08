@@ -29,6 +29,18 @@ export default {
     why: ['Every account posts videos daily on schedule', 'More accounts mean more chances of viral videos', 'New accounts go through ~14 days of warm-up'],
     warm: 'warm-up', active: 'active', more: '+ {n} more',
     network: 'Your network',
+    discount: {
+      title: 'Volume discount',
+      none: 'Discounts start at 10 accounts',
+      now: 'Your discount {d}',
+      next: '{n} more {acc} to unlock {d}',
+      max: 'Maximum discount {d} 🎉',
+      toast: '{d} discount 🎉',
+      tier: '{n}+ accounts',
+      forms: ['account', 'accounts', 'accounts'],
+      row: '{d} discount',
+      note: 'The discount applies to the whole package every month while you keep the account count.',
+    },
   },
   topics: {
     title: 'Let’s find topics that hook your audience',
