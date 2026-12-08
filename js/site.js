@@ -8,6 +8,14 @@
   const T = JSON.parse($('#i18n').textContent);
   const isUk = T.lang === 'uk';
   const FORM_ENDPOINT = 'https://app.gennect.cc/api/leads';
+  // Online payment: set this to the backend endpoint that creates a payment
+  // for an order and answers { paymentUrl }. The backend prices the order;
+  // the page never sends or shows prices. While it is empty, orders go to
+  // FORM_ENDPOINT as leads and a manager sends the payment link.
+  // Request body: { name, email, contact, lang, order: { tiktok, youtube,
+  // months, niche, brand, website } }. It must live on https://app.gennect.cc
+  // (Content-Security-Policy connect-src in src/render.mjs).
+  const CHECKOUT_ENDPOINT = '';
   const fmt = (n) => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, isUk ? ' ' : ',');
 
   /* ------------------------------------------------------------ header */
@@ -46,40 +54,89 @@
     revealTargets.forEach((el) => { el.classList.add('reveal'); io.observe(el); });
   }
 
-  /* ------------------------------------------------------------ calculator */
-  // Same model as the previous site: per device 3 TikTok accounts posting
-  // 360/month and 4 YouTube channels posting 240/month; ~500k views/device/month.
-  const CALC = {
-    tiers: [{ at: 20, pct: 5 }, { at: 40, pct: 7.5 }, { at: 60, pct: 10 }, { at: 80, pct: 12.5 }, { at: 100, pct: 15 }],
-    ttPosts: 360, ytPosts: 240, views: 500000, ttAcc: 3, ytAcc: 4,
+  /* ------------------------------------------------------------ order / calculator */
+  // Per-account model, from the previous site's per-phone numbers
+  // (3 TikTok + 4 YouTube per phone, 360 + 240 posts and ~500k views a month):
+  // a TikTok account posts ~120 videos/month, a YouTube channel ~60;
+  // views per month are averaged from client cases.
+  const RATES = {
+    tt: { posts: 120, views: 80000 },
+    yt: { posts: 60, views: 65000 },
+    accountsPerGeo: 140, maxGeo: 5,
   };
-  const calc = $('[data-calc]');
-  let calcValue = 50;
-  if (calc) {
-    const range = $('[data-calc-range]', calc);
-    const out = (k) => $(`[data-calc-${k}]`, calc);
-    const update = (n) => {
-      n = Math.max(1, Math.min(100, Math.round(n)));
-      calcValue = n;
-      range.value = n;
-      range.style.setProperty('--fill', ((n - 1) / 99) * 100 + '%');
-      let pct = 0;
-      CALC.tiers.forEach((t) => { if (n >= t.at) pct = t.pct; });
-      out('count').textContent = n;
-      out('discount').textContent = pct ? `−${String(pct).replace('.', isUk ? ',' : '.')}% ${T.calc.discount}` : T.calc.noDiscount;
-      out('geo').textContent = `${Math.min(5, Math.ceil(n / 20))} ${T.calc.geo}`;
-      out('views').textContent = fmt(n * CALC.views);
-      out('tt').textContent = fmt(n * CALC.ttPosts);
-      out('yt').textContent = fmt(n * CALC.ytPosts);
-      out('total').textContent = fmt(n * (CALC.ttPosts + CALC.ytPosts));
-      out('accounts').textContent = fmt(n * (CALC.ttAcc + CALC.ytAcc));
-      $$('[data-calc-quick]', calc).forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.calcQuick) === n)));
+  const MAX_ACC = 1000;
+  // One shared order; every builder on the page (and in the checkout popup)
+  // edits and displays it.
+  const order = { tt: 6, yt: 4, months: 1 };
+  const listeners = new Set();
+  const stats = (o = order) => {
+    const accounts = o.tt + o.yt;
+    return {
+      accounts,
+      posts: o.tt * RATES.tt.posts + o.yt * RATES.yt.posts,
+      views: o.tt * RATES.tt.views + o.yt * RATES.yt.views,
+      geo: accounts ? Math.max(1, Math.min(RATES.maxGeo, Math.ceil(accounts / RATES.accountsPerGeo))) : 0,
     };
-    range.addEventListener('input', () => update(Number(range.value)));
-    $$('[data-calc-quick]', calc).forEach((b) => b.addEventListener('click', () => update(Number(b.dataset.calcQuick))));
-    $('[data-calc-cta]', calc).addEventListener('click', (e) => openLead(T.calc.offer.replace('{n}', calcValue), e.currentTarget, true));
-    update(calcValue);
+  };
+  const setOrder = (patch, skip) => {
+    Object.assign(order, patch);
+    order.tt = Math.max(0, Math.min(MAX_ACC, Math.round(order.tt) || 0));
+    order.yt = Math.max(0, Math.min(MAX_ACC, Math.round(order.yt) || 0));
+    listeners.forEach((fn) => fn(skip));
+  };
+  const orderSummary = () => T.calc.offer.replace('{tt}', order.tt).replace('{yt}', order.yt).replace('{m}', order.months);
+
+  // Binds a builder ([data-ob] controls) and/or outputs ([data-ob-out])
+  // inside `root`. Returns an unsubscribe function.
+  function mountOrder(root) {
+    const q = (sel) => $$(sel, root);
+    const render = (skip) => {
+      const st = stats();
+      ['tt', 'yt'].forEach((id) => {
+        q(`[data-ob-input="${id}"]`).forEach((el) => { if (el !== skip) el.value = order[id]; });
+        q(`[data-ob-range="${id}"]`).forEach((el) => {
+          el.value = Math.min(300, order[id]);
+          el.style.setProperty('--fill', (Math.min(300, order[id]) / 300) * 100 + '%');
+        });
+      });
+      q('[data-ob-preset]').forEach((b) => {
+        const [tt, yt] = b.dataset.obPreset.split(',').map(Number);
+        b.setAttribute('aria-pressed', String(tt === order.tt && yt === order.yt));
+      });
+      q('[data-ob-term]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.obTerm) === order.months)));
+      q('[data-ob-err]').forEach((el) => { el.hidden = st.accounts > 0; });
+      const out = (k, v) => q(`[data-ob-out="${k}"]`).forEach((el) => { el.textContent = v; });
+      out('views', fmt(st.views));
+      out('posts', fmt(st.posts));
+      out('accounts', fmt(st.accounts));
+      out('geo', st.geo);
+      out('term', order.months > 1 ? T.calc.termTotal.replace('{m}', order.months).replace('{v}', fmt(st.views * order.months)) : '');
+      q('[data-buy]').forEach((b) => { b.disabled = st.accounts < 1; });
+    };
+    root.addEventListener('click', (e) => {
+      const step = e.target.closest('[data-ob-step]');
+      if (step) setOrder({ [step.dataset.obStep]: order[step.dataset.obStep] + Number(step.dataset.d) });
+      const preset = e.target.closest('[data-ob-preset]');
+      if (preset) { const [tt, yt] = preset.dataset.obPreset.split(',').map(Number); setOrder({ tt, yt }); }
+      const term = e.target.closest('[data-ob-term]');
+      if (term) setOrder({ months: Number(term.dataset.obTerm) });
+    });
+    root.addEventListener('input', (e) => {
+      const r = e.target.closest('[data-ob-range]');
+      if (r) setOrder({ [r.dataset.obRange]: Number(r.value) });
+      const i = e.target.closest('[data-ob-input]');
+      // While typing, keep the caret: update everything except this field.
+      if (i && i.value !== '') setOrder({ [i.dataset.obInput]: parseInt(i.value, 10) || 0 }, i);
+    });
+    root.addEventListener('focusout', (e) => {
+      if (e.target.closest('[data-ob-input]')) setOrder({}); // normalise empty / out-of-range input
+    });
+    listeners.add(render);
+    render();
+    return () => listeners.delete(render);
   }
+  const calc = $('[data-calc]');
+  if (calc) mountOrder(calc);
 
   /* ------------------------------------------------------------ cases */
   const cases = $('[data-cases]');
@@ -133,6 +190,15 @@
   });
 
   /* ------------------------------------------------------------ lead form */
+  async function postJSON(url, body) {
+    const res = await fetch(url, {
+      method: 'POST', credentials: 'omit', referrerPolicy: 'strict-origin-when-cross-origin',
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    });
+    if (!res.ok) throw new Error('bad status');
+    return res.json().catch(() => ({}));
+  }
+
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   const PHONE_RE = /^\+?[\d\s\-().]{6,25}$/;
   const validPhone = (v) => {
@@ -152,7 +218,9 @@
 
   // Binds submit handling to a .lead-form. `getOffer` returns the context
   // string sent as `selectedOffer` (which popup / package the lead came from).
-  function bindLeadForm(form, getOffer, onDone) {
+  // `send(payload)` replaces the default POST to the leads endpoint (used by
+  // checkout); returning 'redirect' skips the success state.
+  function bindLeadForm(form, getOffer, onDone, send) {
     const fields = $$('input[required]', form);
     const err = $('[data-form-error]', form);
     const submit = $('button[type="submit"]', form);
@@ -191,13 +259,13 @@
         selectedOffer: String((getOffer && getOffer()) || form.elements.selectedOffer.value || '').slice(0, 80),
       };
       submit.disabled = true;
-      submit.textContent = T.lead.sending;
+      submit.textContent = form.dataset.sending || T.lead.sending;
       try {
-        const res = await fetch(FORM_ENDPOINT, {
-          method: 'POST', credentials: 'omit', referrerPolicy: 'strict-origin-when-cross-origin',
-          headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
-        });
-        if (!res.ok) throw new Error('bad status');
+        if (send) {
+          if ((await send(payload)) === 'redirect') return;
+        } else {
+          await postJSON(FORM_ENDPOINT, payload);
+        }
         succeed();
       } catch {
         err.textContent = T.lead.error;
@@ -231,5 +299,5 @@
     if (b) openLead(b.dataset.offer || '', b);
   });
 
-  window.GN = { T, $, $$, fmt, openModal, closeModal, bindLeadForm, openLead, CALC };
+  window.GN = { T, $, $$, fmt, openModal, closeModal, bindLeadForm, openLead, postJSON, FORM_ENDPOINT, CHECKOUT_ENDPOINT, order, stats, mountOrder, orderSummary };
 })();

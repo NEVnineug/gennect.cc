@@ -458,7 +458,9 @@ svg { width: 1.15em; height: 1.15em; flex: none; }
 .site-footer__bottom { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 40px; padding-top: 24px; color: var(--dim); font-size: 13px; position: relative; }
 .site-footer__bottom::before { content: ''; position: absolute; top: 0; left: var(--pad); right: var(--pad); height: 1px; background: var(--line); }
 
-.sticky-cta { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 40; padding: 8px; border-radius: 999px; background: rgba(17, 17, 21, .85); border: 1px solid var(--line-2); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); transition: transform .35s var(--ease), opacity .35s; }
+.sticky-cta { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 40; padding: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; border-radius: 999px; background: rgba(17, 17, 21, .85); border: 1px solid var(--line-2); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); transition: transform .35s var(--ease), opacity .35s; }
+.sticky-cta .btn { padding: 0 12px; }
+.sticky-cta .btn--ghost { background: rgba(255, 255, 255, .06); }
 .sticky-cta.is-hidden { transform: translateY(120%); opacity: 0; pointer-events: none; }
 
 /* ------------------------------------------------------------ modal */
@@ -640,3 +642,38 @@ svg { width: 1.15em; height: 1.15em; flex: none; }
   .site-footer { padding-bottom: 96px; }
 }
 @media (min-width: 761px) { .sticky-cta { display: none; } }
+
+/* ------------------------------------------------------------ order builder (calculator + checkout) */
+.ob { display: grid; gap: 22px; }
+.ob__pf { display: grid; gap: 14px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+.ob__row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.ob__label { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.ob__label .pf { width: 36px; height: 36px; border-radius: 10px; }
+.ob__label .pf svg { width: 20px; height: 20px; }
+.ob__label div { display: grid; }
+.ob__label b { font-size: 16px; }
+.ob__label small { color: var(--dim); font-size: 13px; }
+.stepper { display: inline-flex; align-items: center; border: 1px solid var(--line-2); border-radius: 999px; background: rgba(255, 255, 255, .03); flex: none; }
+.stepper button { width: 40px; height: 44px; font-size: 22px; font-weight: 500; color: var(--muted); border-radius: 999px; transition: color .2s, background .2s; }
+.stepper button:hover { color: var(--text); background: rgba(255, 255, 255, .06); }
+.stepper input { width: 64px; height: 44px; text-align: center; background: none; border: 0; outline: none; font-family: var(--display); font-weight: 700; font-size: 20px; -moz-appearance: textfield; appearance: textfield; }
+.stepper input::-webkit-outer-spin-button, .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.stepper:focus-within { border-color: var(--accent); }
+.ob__note { display: flex; gap: 8px; align-items: center; color: var(--dim); font-size: 13px; margin-top: 10px; }
+.ob__note svg { color: var(--accent); }
+.calc__term { font-style: normal; color: var(--text); font-weight: 700; font-size: 14px; }
+.calc__term:empty { display: none; }
+.calc__perks { display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: center; color: var(--muted); font-size: 13px; }
+.calc__perks li { display: inline-flex; align-items: center; gap: 6px; }
+.calc__perks svg { color: var(--ok); width: 16px; height: 16px; stroke-width: 2.6; }
+.calc__out .btn--ghost { margin-top: -8px; }
+.d-order { display: grid; grid-template-columns: 1.1fr 1fr; gap: 20px; align-items: start; }
+.calc__out--mini { padding: 20px; gap: 16px; border-radius: 20px; }
+.calc__out--mini .calc__views b { font-size: clamp(28px, 4vw, 38px); }
+.calc__out--mini .calc__grid > div { padding: 12px; }
+.calc__out--mini .calc__grid b { font-size: 18px; }
+@media (max-width: 760px) {
+  .d-order { grid-template-columns: 1fr; }
+  .ob__row { flex-wrap: wrap; }
+  .stepper input { width: 56px; }
+}

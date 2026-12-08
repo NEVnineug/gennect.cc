@@ -125,14 +125,14 @@ function header(c) {
     <nav class="nav" aria-label="${c.nav.label}">${map(c.nav.items, (n) => `<a href="${n[0]}">${n[1]}</a>`)}</nav>
     <div class="site-header__actions">
       <div class="lang" role="group" aria-label="Language">${map(c.langs, (l) => `<a href="${l.href}"${l.current ? ' aria-current="page"' : ''} hreflang="${l.hreflang}">${l.label}</a>`)}</div>
-      <button class="btn btn--ghost btn--sm hide-sm" type="button" data-lead-open data-offer="${attr(c.nav.leadOffer)}">${c.nav.lead}</button>
+      <button class="btn btn--ghost btn--sm hide-sm" type="button" data-buy>${c.nav.buy}</button>
       <button class="btn btn--primary btn--sm" type="button" data-demo-open="hub">${c.nav.demo}</button>
       <button class="burger" type="button" aria-label="${c.nav.menu}" aria-expanded="false" aria-controls="mobile-nav" data-burger><i></i><i></i></button>
     </div>
   </div>
   <div class="mobile-nav" id="mobile-nav" hidden data-mobile-nav>
     <nav aria-label="${c.nav.label}">${map(c.nav.items, (n) => `<a href="${n[0]}">${n[1]}</a>`)}</nav>
-    <button class="btn btn--ghost" type="button" data-lead-open data-offer="${attr(c.nav.leadOffer)}">${c.nav.lead}</button>
+    <button class="btn btn--ghost" type="button" data-buy>${c.nav.buy}</button>
   </div>
 </header>`;
 }
@@ -281,31 +281,53 @@ function cases(c) {
 </section>`;
 }
 
+// Package builder (TikTok / YouTube account counts + term). Rendered on the
+// page and again inside <template id="tpl-order"> for the checkout popup;
+// js/site.js mounts every copy and keeps them in sync.
+function orderBuilder(k) {
+  const row = (id, label, note) => `<div class="ob__pf">
+      <div class="ob__row">
+        <div class="ob__label">${platformIcon(id === 'tt' ? 'tiktok' : 'youtube')}<div><b>${label}</b><small>${note}</small></div></div>
+        <div class="stepper">
+          <button type="button" data-ob-step="${id}" data-d="-1" aria-label="−1 ${attr(label)}">−</button>
+          <input type="number" inputmode="numeric" min="0" max="1000" data-ob-input="${id}" aria-label="${attr(label)}">
+          <button type="button" data-ob-step="${id}" data-d="1" aria-label="+1 ${attr(label)}">+</button>
+        </div>
+      </div>
+      <input type="range" class="range" min="0" max="300" step="1" data-ob-range="${id}" aria-label="${attr(label)}">
+    </div>`;
+  return `<div class="ob" data-ob>
+    ${row('tt', k.ttLabel, k.ttNote)}
+    ${row('yt', k.ytLabel, k.ytNote)}
+    <div><span class="d-label">${k.presetsLabel}</span><div class="d-chips">${map(k.presets, (p) => `<button type="button" class="d-chip" data-ob-preset="${p[0]},${p[1]}" aria-pressed="false">${p[2]}</button>`)}</div></div>
+    <div><span class="d-label">${k.termLabel}</span><div class="d-chips">${map(Object.entries(k.terms), ([m, l]) => `<button type="button" class="d-chip" data-ob-term="${m}" aria-pressed="false">${l}</button>`)}</div>
+    <p class="ob__note">${icon.info}${k.termNote}</p></div>
+    <p class="form-error" data-ob-err hidden>${k.minErr}</p>
+  </div>`;
+}
+
+function orderOut(k, { compact = false } = {}) {
+  return `<div class="calc__views"><span>${k.viewsLabel}</span><b data-ob-out="views">0</b>${compact ? '' : `<small>${k.viewsNote}</small>`}<em class="calc__term" data-ob-out="term"></em></div>
+    <div class="calc__grid">
+      <div><span class="pf">${icon.layers}</span><span>${k.posts}</span><b data-ob-out="posts">0</b></div>
+      <div><span class="pf">${icon.user}</span><span>${k.accounts}</span><b data-ob-out="accounts">0</b></div>
+      <div><span class="pf">${icon.globe}</span><span>${k.geo}</span><b data-ob-out="geo">1</b></div>
+      <div><span class="pf">${icon.clock}</span><span>${k.start}</span><b>${k.startVal}</b><small>${k.startNote}</small></div>
+    </div>`;
+}
+
 function calculator(c) {
   const k = c.calc;
   return `<section class="section" id="calculator">
   <div class="wrap">
     ${sectionHead(k)}
     <div class="calc" data-calc>
-      <div class="calc__controls">
-        <div class="calc__row">
-          <label for="calc-range">${k.devices}</label>
-          <output class="calc__count" data-calc-count>50</output>
-        </div>
-        <input id="calc-range" class="range" type="range" min="1" max="100" step="1" value="50" data-calc-range aria-describedby="calc-help">
-        <div class="calc__quick">${map([10, 20, 40, 60, 80, 100], (n) => `<button type="button" data-calc-quick="${n}">${n}</button>`)}</div>
-        <p class="calc__help" id="calc-help">${icon.info}${k.help}</p>
-        <div class="calc__badges"><span class="chip chip--accent" data-calc-discount></span><span class="chip" data-calc-geo></span></div>
-      </div>
+      <div class="calc__controls">${orderBuilder(k)}</div>
       <div class="calc__out">
-        <div class="calc__views"><span>${k.viewsLabel}</span><b data-calc-views>25 000 000</b><small>${k.viewsNote}</small></div>
-        <div class="calc__grid">
-          <div>${platformIcon('tiktok')}<span>TikTok · ${k.ttAcc}</span><b data-calc-tt></b><small>${k.perMonth}</small></div>
-          <div>${platformIcon('youtube')}<span>YouTube · ${k.ytAcc}</span><b data-calc-yt></b><small>${k.perMonth}</small></div>
-          <div><span class="pf">${icon.layers}</span><span>${k.total}</span><b data-calc-total></b><small>${k.perMonth}</small></div>
-          <div><span class="pf">${icon.user}</span><span>${k.accounts}</span><b data-calc-accounts></b><small>${k.accountsNote}</small></div>
-        </div>
-        <button class="btn btn--primary btn--lg btn--block" type="button" data-calc-cta>${k.cta}</button>
+        ${orderOut(k)}
+        <button class="btn btn--primary btn--lg btn--block" type="button" data-buy>${k.cta}</button>
+        <button class="btn btn--ghost btn--block" type="button" data-lead-open data-offer="${attr(k.consultOffer)}">${k.ctaSecondary}</button>
+        <ul class="calc__perks">${map(k.perks, (t) => `<li>${icon.check}${t}</li>`)}</ul>
       </div>
     </div>
   </div>
@@ -385,7 +407,8 @@ function footer(c) {
 
 function overlays(c) {
   return `<div class="sticky-cta" data-sticky-cta hidden>
-  <button class="btn btn--primary btn--block" type="button" data-demo-open="hub">${icon.play}${c.nav.demo}</button>
+  <button class="btn btn--ghost" type="button" data-demo-open="hub">${icon.play}${c.nav.demo}</button>
+  <button class="btn btn--primary" type="button" data-buy>${c.nav.buy}</button>
 </div>
 
 <div class="modal" id="demo-modal" role="dialog" aria-modal="true" aria-labelledby="demo-title" hidden data-modal="demo">
@@ -403,6 +426,8 @@ function overlays(c) {
     </div>
   </div>
 </div>
+
+<template id="tpl-order">${orderBuilder(c.calc)}<div class="calc__out calc__out--mini">${orderOut(c.calc, { compact: true })}</div></template>
 
 <div class="modal" id="lead-modal" role="dialog" aria-modal="true" aria-labelledby="lead-title" hidden data-modal="lead">
   <div class="modal__backdrop" data-modal-close></div>

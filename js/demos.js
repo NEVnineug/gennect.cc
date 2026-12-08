@@ -14,7 +14,7 @@
  */
 (() => {
   'use strict';
-  const { T, $, $$, fmt, openModal, bindLeadForm } = window.GN;
+  const { T, $, $$, fmt, openModal, bindLeadForm, postJSON, FORM_ENDPOINT, CHECKOUT_ENDPOINT, order, stats, mountOrder, orderSummary } = window.GN;
   const D = T.demo;
   const L = T.lead;
 
@@ -66,6 +66,27 @@
     return fmt(n);
   };
 
+  /* ================================================================ contact form */
+  function formHTML({ submit, sending = '', doneTitle, doneText, doneSteps }) {
+    return `<form class="lead-form" novalidate data-lead-form${sending ? ` data-sending="${esc(sending)}"` : ''}>
+            <input type="hidden" name="selectedOffer" value="">
+            <div class="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off" data-trap></label></div>
+            <div class="field"><label for="d-name">${L.name}</label><input class="input" id="d-name" name="name" type="text" autocomplete="name" maxlength="120" required placeholder="${esc(L.namePh)}"><small class="field__err">${L.errRequired}</small></div>
+            <div class="field"><label for="d-email">${L.email}</label><input class="input" id="d-email" name="email" type="email" autocomplete="email" maxlength="190" required placeholder="${esc(L.emailPh)}"><small class="field__err">${L.errEmail}</small></div>
+            <div class="field"><label for="d-phone">${L.phone}</label><input class="input" id="d-phone" name="contact" type="tel" autocomplete="tel" maxlength="40" required placeholder="${esc(L.phonePh)}"><small class="field__err">${L.errPhone}</small></div>
+            <p class="form-error" role="alert" hidden data-form-error></p>
+            <button class="btn btn--primary btn--lg btn--block" type="submit">${submit}</button>
+            <p class="form-note">${L.note}</p>
+          </form>
+          <div class="form-done" hidden data-form-done>
+            <span class="form-done__ico">${I.check}</span>
+            <h3>${doneTitle}</h3>
+            <p>${doneText}</p>
+            <ol class="d-next">${doneSteps.map((t) => `<li>${t}</li>`).join('')}</ol>
+          </div>`;
+  }
+  const finish = () => { foot.hidden = true; elProgress.style.width = '100%'; };
+
   /* ================================================================ lead step */
   function leadStep(moduleId) {
     return {
@@ -75,23 +96,8 @@
         const offer = `Demo ${moduleId}: ${summary}`;
         root.innerHTML = `${head(D.lead.title, D.lead.sub)}
           ${summary ? `<p class="d-sum"><b>${D.lead.summary}:</b> ${esc(summary)}</p>` : ''}
-          <form class="lead-form" novalidate data-lead-form>
-            <input type="hidden" name="selectedOffer" value="">
-            <div class="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off" data-trap></label></div>
-            <div class="field"><label for="d-name">${L.name}</label><input class="input" id="d-name" name="name" type="text" autocomplete="name" maxlength="120" required placeholder="${esc(L.namePh)}"><small class="field__err">${L.errRequired}</small></div>
-            <div class="field"><label for="d-email">${L.email}</label><input class="input" id="d-email" name="email" type="email" autocomplete="email" maxlength="190" required placeholder="${esc(L.emailPh)}"><small class="field__err">${L.errEmail}</small></div>
-            <div class="field"><label for="d-phone">${L.phone}</label><input class="input" id="d-phone" name="contact" type="tel" autocomplete="tel" maxlength="40" required placeholder="${esc(L.phonePh)}"><small class="field__err">${L.errPhone}</small></div>
-            <p class="form-error" role="alert" hidden data-form-error></p>
-            <button class="btn btn--primary btn--lg btn--block" type="submit">${D.toLead}</button>
-            <p class="form-note">${L.note}</p>
-          </form>
-          <div class="form-done" hidden data-form-done>
-            <span class="form-done__ico">${I.check}</span>
-            <h3>${L.doneTitle}</h3>
-            <p>${L.doneText}</p>
-            <ol class="d-next">${D.lead.doneSteps.map((t) => `<li>${t}</li>`).join('')}</ol>
-          </div>`;
-        bindLeadForm($('form', root), () => offer, () => { foot.hidden = true; elProgress.style.width = '100%'; });
+          ${formHTML({ submit: D.toLead, doneTitle: L.doneTitle, doneText: L.doneText, doneSteps: D.lead.doneSteps })}`;
+        bindLeadForm($('form', root), () => offer, finish);
       },
     };
   }
@@ -106,13 +112,77 @@
       root.addEventListener('click', (e) => {
         const b = e.target.closest('[data-module]');
         if (b) start(b.dataset.module, { fromHub: true });
-        if (e.target.closest('[data-lead-only]')) start('direct', { fromHub: true });
+        if (e.target.closest('[data-lead-only]')) start('checkout', { fromHub: true });
       }, { once: false });
     },
   }];
 
   /* ================================================================ modules */
   const MODULES = {
+    /* ---------------- Купівля: пакет → ніша → контакти й оплата */
+    checkout: {
+      name: () => D.checkout.name,
+      summary: (s) => [orderSummary(), (D.content.niches[s.niche] || '').replace(/^\S+\s/, ''), s.brand].filter(Boolean).join(' · '),
+      steps: () => {
+        const K = D.checkout;
+        return [
+          {
+            ready: () => stats().accounts > 0,
+            render(root, s, api) {
+              root.innerHTML = head(K.pkgTitle, K.pkgSub) + '<div class="d-order"></div>';
+              const box = $('.d-order', root);
+              box.appendChild($('#tpl-order').content.cloneNode(true));
+              const off = mountOrder(box);
+              box.addEventListener('click', () => api.refresh());
+              box.addEventListener('input', () => api.refresh());
+              return off;
+            },
+          },
+          {
+            ready: (s) => !!s.niche,
+            render(root, s, api) {
+              root.innerHTML = `${head(K.nicheTitle, K.nicheSub)}
+                ${options(Object.entries(D.content.niches), s.niche)}
+                <div class="d-row">
+                  <div><label class="d-label" for="d-cbrand">${K.brandLabel}</label><input class="input" id="d-cbrand" maxlength="40" placeholder="${esc(K.brandPh)}" value="${esc(s.brand || '')}"></div>
+                  <div><label class="d-label" for="d-csite">${K.siteLabel}</label><input class="input" id="d-csite" maxlength="120" placeholder="${esc(K.sitePh)}" value="${esc(s.site || '')}"></div>
+                </div>`;
+              onPick(root, '.d-options', (v) => { s.niche = v; press(root, '.d-options', v); api.refresh(); });
+              $('#d-cbrand', root).addEventListener('input', (e) => { s.brand = e.target.value.trim(); });
+              $('#d-csite', root).addEventListener('input', (e) => { s.site = e.target.value.trim(); });
+            },
+          },
+          {
+            lead: true,
+            render(root, s) {
+              const st = stats();
+              const niche = (D.content.niches[s.niche] || '').replace(/^\S+\s/, '');
+              const pkg = [`TikTok ${order.tt}`, `YouTube ${order.yt}`, K.months.replace('{m}', order.months), niche, s.brand].filter(Boolean).map(esc).join(' · ');
+              root.innerHTML = `${head(K.payTitle, K.paySub)}
+                <p class="d-sum"><b>${K.summary}:</b> ${pkg}<br><span class="muted">${T.lang === 'uk' ? '≈' : '≈'} ${fmt(st.views)} ${T.lang === 'uk' ? 'переглядів / міс' : 'views / month'} · ${fmt(st.posts)} ${T.lang === 'uk' ? 'публікацій / міс' : 'posts / month'}</span></p>
+                ${formHTML({ submit: K.pay, sending: K.sending, doneTitle: K.doneTitle, doneText: K.doneText, doneSteps: K.doneSteps })}`;
+              const offer = () => MODULES.checkout.summary(s);
+              bindLeadForm($('form', root), offer, finish, async (payload) => {
+                if (CHECKOUT_ENDPOINT) {
+                  const { selectedOffer, ...contact } = payload;
+                  const data = await postJSON(CHECKOUT_ENDPOINT, {
+                    ...contact,
+                    order: { tiktok: order.tt, youtube: order.yt, months: order.months, niche: s.niche || '', brand: s.brand || '', website: s.site || '' },
+                  });
+                  if (data && typeof data.paymentUrl === 'string' && data.paymentUrl.startsWith('https://')) {
+                    window.location.href = data.paymentUrl;
+                    return 'redirect';
+                  }
+                  return;
+                }
+                await postJSON(FORM_ENDPOINT, payload);
+              });
+            },
+          },
+        ];
+      },
+    },
+
     direct: {
       name: () => D.lead.title,
       summary: () => '',
@@ -187,11 +257,11 @@
     /* ---------------- Автопостинг */
     autopost: {
       name: () => D.autopost.name,
-      summary: (s) => [D.autopost.platforms[s.pf]?.[0], s.devices && `${s.devices} ${T.lang === 'uk' ? 'пристроїв' : 'devices'}`].filter(Boolean).join(' · '),
+      summary: (s) => [D.autopost.platforms[s.pf]?.[0], s.devices && `${s.devices} ${T.lang === 'uk' ? 'акаунтів' : 'accounts'}`].filter(Boolean).join(' · '),
       steps: () => {
         const A = D.autopost;
-        const perDevice = { tiktok: 360, youtube: 240, both: 600 };
-        const accPerDevice = { tiktok: 3, youtube: 4, both: 7 };
+        // Posts per account per month (see RATES in site.js); "both" = half and half.
+        const perAccount = { tiktok: 120, youtube: 60, both: 90 };
         const peak = [2, 1, 1, 1, 2, 3, 5, 7, 8, 7, 6, 7, 8, 7, 6, 7, 8, 10, 12, 13, 12, 10, 6, 3];
         return [
           {
@@ -203,21 +273,21 @@
           },
           {
             render(root, s) {
-              s.devices = s.devices || 20;
+              s.devices = s.devices || 10;
               s.mode = s.mode || 'even';
               root.innerHTML = `${head(A.scaleTitle, A.scaleSub)}
                 <div class="d-box">
                   <div class="d-range-row"><span>${A.devices}</span><b data-dev>${s.devices}</b></div>
-                  <input class="range" type="range" min="1" max="100" value="${s.devices}" aria-label="${esc(A.devices)}" data-range>
-                  <p class="muted" style="margin-top:10px"><b data-acc></b> ${A.accounts}</p>
+                  <input class="range" type="range" min="1" max="300" value="${s.devices}" aria-label="${esc(A.devices)}" data-range>
+                  <p class="muted" style="margin-top:10px">≈ <b data-acc></b> ${A.accounts}</p>
                 </div>
                 <div><span class="d-label">${A.modeLabel}</span>${chips(Object.entries(A.modes), (v) => v === s.mode)}</div>`;
               const r = $('[data-range]', root);
               const upd = () => {
                 s.devices = Number(r.value);
-                r.style.setProperty('--fill', ((s.devices - 1) / 99) * 100 + '%');
+                r.style.setProperty('--fill', ((s.devices - 1) / 299) * 100 + '%');
                 $('[data-dev]', root).textContent = s.devices;
-                $('[data-acc]', root).textContent = fmt(s.devices * accPerDevice[s.pf || 'both']);
+                $('[data-acc]', root).textContent = fmt(Math.max(1, Math.round((s.devices * perAccount[s.pf || 'both']) / 30)));
               };
               r.addEventListener('input', upd); upd();
               onPick(root, '.d-chips', (v) => { s.mode = v; press(root, '.d-chips', v); });
@@ -226,7 +296,7 @@
           {
             next: D.toLead,
             render(root, s) {
-              const month = s.devices * perDevice[s.pf];
+              const month = s.devices * perAccount[s.pf];
               const day = Math.round(month / 30);
               const weights = s.mode === 'peak' ? peak : peak.map((_, i) => 6 + ((i * 7) % 3));
               const max = Math.max(...weights);
@@ -235,7 +305,7 @@
                 <div class="d-stats">
                   <div class="d-stat"><b>${fmt(day)}</b><span>${A.perDay}</span></div>
                   <div class="d-stat"><b>${fmt(month)}</b><span>${A.perMonth}</span></div>
-                  <div class="d-stat"><b>${fmt(s.devices * accPerDevice[s.pf])}</b><span>${A.accountsTotal}</span></div>
+                  <div class="d-stat"><b>${fmt(s.devices)}</b><span>${A.accountsTotal}</span></div>
                 </div>
                 <div class="d-box"><div class="hours">${weights.map((w, i) => `<i style="--h:${Math.round((w / max) * 100)}%" title="${i}:00 · ${Math.round((day * w) / weights.reduce((a, b) => a + b, 0))}"></i>`).join('')}</div>
                 <div class="hours__axis" style="margin-top:6px"><span>00:00</span><span>12:00</span><span>23:59</span></div></div>
@@ -515,6 +585,13 @@
   modal.addEventListener('modal:close', () => { if (flow && flow.cleanup) flow.cleanup(); flow = null; });
 
   document.addEventListener('click', (e) => {
+    const buy = e.target.closest('[data-buy]');
+    if (buy && !buy.disabled) {
+      const wasOpen = !modal.hidden;
+      start('checkout');
+      if (!wasOpen) openModal(modal, buy);
+      return;
+    }
     const b = e.target.closest('[data-demo-open]');
     if (!b) return;
     const id = b.dataset.demoOpen;
