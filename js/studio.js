@@ -427,7 +427,8 @@
             <h3>${P.doneTitle}</h3>
             <p>${P.doneText}</p>
             <ol class="d-next">${P.doneSteps.map((t) => `<li>${t}</li>`).join('')}</ol>
-            <button type="button" class="btn btn--ghost" data-modal-close>${P.closeDone}</button>
+            <div class="st-done-act"><a class="btn btn--primary btn--lg" href="app/" data-open-panel>${P.openPanel}${I.arrow}</a><button type="button" class="btn btn--ghost btn--lg" data-modal-close>${P.closeDone}</button></div>
+            <p class="st-done-note">${P.panelNote}</p>
           </div>`;
         b.addEventListener('click', (e) => {
           const ed = e.target.closest('[data-edit]');
@@ -436,6 +437,15 @@
         const summary = () => `Studio: TT ${order.tt} + YT ${order.yt} · ${order.months}m${stats().discount ? ` · -${stats().discount}%` : ''} · ${label(NICHES[st.niche] || '')} · ${brandName()}`;
         bindLeadForm($('form', b), summary, () => {
           st.done = true;
+          // Hand the campaign to the dashboard demo (app/), which reads it back.
+          try {
+            localStorage.setItem('gn:campaign', JSON.stringify({
+              brand: st.brand, site: st.site, niche: st.niche || 'other', geo: st.geo,
+              tt: order.tt, yt: order.yt, months: order.months, topics: st.kept, off: [], template: st.template,
+              cta: { mode: c.mode, text: c.text, color: c.color, pos: c.pos, img: c.mode === 'upload' ? c.img : null },
+            }));
+            localStorage.removeItem('gn:app-ui');
+          } catch (e) { /* storage full or disabled: the dashboard falls back to demo defaults */ }
           elPct.textContent = '100%'; elBar.style.width = '100%';
           rail.forEach((r) => r.classList.add('is-done'));
           btnBack.hidden = true;

@@ -103,6 +103,8 @@ export default {
     doneText: 'A manager will check the setup and send a payment link to your email or Telegram within one business day.',
     doneSteps: ['Pay via the link', 'Account warm-up ~14 days', 'First videos and dashboard access'],
     closeDone: 'Back to the website',
+    openPanel: 'Open your dashboard',
+    panelNote: 'Demo: this is what your dashboard will look like after payment.',
     why: ['Account warm-up starts after payment', 'First branded videos in ~14 days', 'All numbers in the dashboard 24/7'],
     live: 'LIVE',
   },

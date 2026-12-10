@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex">
+<title>Кабінет Gennect</title>
+<meta name="theme-color" content="#060607">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="preload" href="../assets/fonts/manrope-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../css/site.css?v=cb8a8936d2">
+<link rel="stylesheet" href="../css/app.css?v=cb8a8936d2">
+</head>
+<body class="app-body">
+<a class="skip" href="#main">Перейти до основного вмісту</a>
+<div class="app-demo" role="note">
+  <span class="chip chip--accent">Демо кабінету</span>
+  <p>Дані згенеровано за налаштуваннями з конфігуратора — так виглядатиме ваш кабінет.</p>
+  <div class="app-seg" role="group" aria-label="Демо кабінету">
+    <button type="button" data-stage="start">День 1</button>
+    <button type="button" data-stage="month">Через місяць</button>
+  </div>
+</div>
+<div class="app">
+  <aside class="app-side">
+    <a class="app-logo" href="../"><img src="../assets/logo-mark.png" alt="" width="32" height="32"><b>Gennect</b></a>
+    <nav class="app-nav" aria-label="Кабінет Gennect"><a class="app-nav__a" href="#home" data-nav="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg><span>Огляд</span></a><a class="app-nav__a" href="#videos" data-nav="videos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M10.5 9.5v5l4-2.5z"/></svg><span>Ролики</span></a><a class="app-nav__a" href="#accounts" data-nav="accounts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>Акаунти</span></a><a class="app-nav__a" href="#campaign" data-nav="campaign"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Кампанія</span></a></nav>
+    <div class="app-side__foot">
+      <div class="app-me"><span class="app-ava" data-ava></span><div><b data-brand-name></b><small data-plan-line></small></div></div>
+      <a class="app-out" href="../"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></svg>На сайт</a>
+    </div>
+  </aside>
+  <div class="app-main">
+    <header class="app-top">
+      <img class="app-top__logo" src="../assets/logo-mark.png" alt="" width="30" height="30">
+      <h1 class="app-top__title" data-title></h1>
+      <span class="app-status" data-status></span>
+    </header>
+    <main class="app-view" id="main" tabindex="-1" data-view></main>
+  </div>
+</div>
+<nav class="app-tabs" aria-label="Кабінет Gennect"><a class="app-tabs__a" href="#home" data-nav="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg><span>Огляд</span></a><a class="app-tabs__a" href="#videos" data-nav="videos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M10.5 9.5v5l4-2.5z"/></svg><span>Ролики</span></a><a class="app-tabs__a" href="#accounts" data-nav="accounts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>Акаунти</span></a><a class="app-tabs__a" href="#campaign" data-nav="campaign"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Кампанія</span></a></nav>
+
+<button class="app-help-btn" type="button" data-help-toggle aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5h16v11H9.5L5 20v-3.5H4z"/></svg><span>Менеджер</span></button>
+<section class="app-help" data-help hidden aria-label="Ваш менеджер">
+  <header class="app-help__top">
+    <span class="app-ava app-ava--mgr">G</span>
+    <div><b>Ваш менеджер</b><small><i></i>онлайн · відповідає ~10 хв</small></div>
+    <button class="round round--sm" type="button" data-help-toggle aria-label="Закрити"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </header>
+  <ol class="app-help__log" data-help-log aria-live="polite"><li class="msg msg--in">Вітаю! Я веду вашу кампанію. Пишіть сюди будь-що: нова тема, зміна плашки, питання по оплаті.</li></ol>
+  <form class="app-help__form" data-help-form>
+    <input class="input" name="m" maxlength="500" autocomplete="off" placeholder="Повідомлення…" aria-label="Повідомлення…">
+    <button class="btn btn--primary btn--sm" type="submit" aria-label="Надіслати"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></svg></button>
+  </form>
+  <p class="app-help__mail">Або поштою: support@gennect.cc</p>
+</section>
+
+<div class="app-modal" data-modal hidden>
+  <div class="app-modal__backdrop" data-close></div>
+  <div class="app-modal__panel" role="dialog" aria-modal="true" data-modal-panel></div>
+</div>
+<div class="app-toast" data-toast role="status" hidden></div>
+
+<script type="application/json" id="i18n">{"lang":"uk","app":{"title":"Кабінет Gennect","nav":{"home":"Огляд","videos":"Ролики","accounts":"Акаунти","campaign":"Кампанія"},"toSite":"На сайт","demo":{"label":"Демо кабінету","note":"Дані згенеровано за налаштуваннями з конфігуратора — так виглядатиме ваш кабінет.","stages":{"start":"День 1","month":"Через місяць"}},"hello":["Доброї ночі","Доброго ранку","Доброго дня","Доброго вечора"],"status":{"warm":"Прогріваємо акаунти","live":"Кампанія працює"},"nothingToDo":"Від вас нічого не потрібно — ми все робимо самі. Тут можна стежити за результатом.","home":{"journey":"Шлях кампанії","steps":[["Оплачено","Пакет активовано"],["Прогрів акаунтів","День {d} з 14 — акаунти поводяться як живі люди"],["Перші ролики","Публікуємо за розкладом з вашою плашкою"],["Зростання","Додаємо теми, що спрацювали найкраще"]],"stepsDone":["Пакет активовано","Акаунти прогріто","Публікуємо щодня","Підсилюємо теми, що спрацювали"],"kpis":[["Перегляди","за 30 днів"],["Нові підписники","за 30 днів"],["Переходи з плашки","на ваш сайт"],["Опубліковано","роликів"]],"hints":["≈ {v} на акаунт","+{v} за останні 7 днів","{v}% глядачів переходять","≈ {v} роликів на день"],"kpiSoon":"з’явиться після прогріву","chart":"Перегляди по днях","chartSub":"Усі акаунти, останні 30 днів","chartEmpty":"Перші перегляди з’являться після прогріву — приблизно через {d} днів.","chartTable":"Показати таблицею","chartHide":"Сховати таблицю","day":"День","views":"Перегляди","demoData":"демо-дані","top":"Найкращі ролики","topEmpty":"Тут будуть ролики, що набрали найбільше переглядів.","next":"Найближчі публікації","allVideos":"Усі ролики"},"videos":{"title":"Ролики","sub":"Ми знаходимо контент за вашими темами, монтуємо за шаблоном, додаємо плашку і публікуємо. Ви можете лише стежити — або втрутитися.","tabs":{"planned":"Заплановано","published":"Опубліковано"},"auto":"Публікувати без моєї перевірки","autoOn":"Автопілот: ролики виходять самі.","autoOff":"Кожен ролик чекає вашого «Схвалити».","add":"Є своє відео? Вставте посилання — наріжемо з нього ролики","addPh":"https://youtube.com/…","addBtn":"Додати","addErr":"Потрібне посилання на YouTube, TikTok, Twitch, Kick, Instagram або Google Drive","added":"Відео додано — перші кліпи будуть за ~20 хвилин","cutting":"Нарізаємо ваше відео","ready":"Готовий","waitsWarm":"Вийде після прогріву","approve":"Схвалити","approved":"Схвалено","skip":"Пропустити","skipped":"Цей ролик не вийде — підберемо інший","approvedToast":"Ролик вийде за розкладом","today":"Сьогодні","tomorrow":"Завтра","ago":{"h":"{n} год тому","d":"{n} дн тому"},"emptyPublished":"Перші публікації — після прогріву акаунтів (~{d} днів).","preview":"Перегляд ролика","close":"Закрити","views":"перегляди","likes":"вподобання","clicks":"переходи"},"accounts":{"title":"Акаунти","sub":"Кожен акаунт ведемо ми: прогрів, публікації, заміна, якщо платформа обмежить охоплення. Телефони й ферма — наша турбота.","total":"Усього акаунтів","discount":"Ваша знижка","noDiscount":"Знижки від 10 акаунтів","discountSub":"на весь пакет, щомісяця","add":"Додати акаунти","cols":["Акаунт","Стан","Підписники","Перегляди за 30 днів"],"warm":"Прогрів · день {d}/14","live":"Активний","attention":"Замінюємо — охоплення впало","attentionHint":"Ми вже займаємось: новий акаунт буде готовий за 3 дні, без доплат.","channel":"Канал","showAll":"Показати всі ({n})","modal":{"title":"Додати акаунти","sub":"Нові акаунти пройдуть прогрів 14 днів і підхоплять ваші налаштування кампанії.","tt":"TikTok","yt":"YouTube Shorts","after":"Разом після додавання: {n}","discount":"Знижка на весь пакет: {d}","send":"Надіслати запит","sent":"Запит надіслано — менеджер пришле оновлений рахунок"}},"campaign":{"title":"Кампанія","sub":"Те, що ви налаштували в конфігураторі. Зміни застосуємо до нових роликів — старі не чіпаємо.","saved":"Збережено — застосуємо до нових роликів","brand":"Бренд","name":"Назва","site":"Сайт або посилання","niche":"Ніша","geo":"GEO","topics":"Теми","topicsSub":"Вимкніть тему, щоб ми перестали брати під неї контент.","addTopic":"Своя тема","addTopicPh":"Напр.: відгуки клієнтів","template":"Шаблон роликів","cta":"Плашка із закликом","ctaText":"Текст","color":"Колір","ctaImg":"Використовується ваша плашка","plan":"Підписка","planLine":"TikTok {tt} · YouTube {yt}","monthly":"Оплата щомісяця","nextPay":"Наступний платіж","invoices":"Рахунки та оплата","invoicesToast":"Рахунки надсилаємо на ваш email — менеджер продублює в чаті","pause":"Призупинити кампанію","pauseToast":"Напишіть менеджеру — призупинимо без штрафів"},"help":{"open":"Менеджер","title":"Ваш менеджер","online":"онлайн · відповідає ~10 хв","hi":"Вітаю! Я веду вашу кампанію. Пишіть сюди будь-що: нова тема, зміна плашки, питання по оплаті.","ph":"Повідомлення…","send":"Надіслати","auto":"Дякую, прийняв! Відповім тут найближчим часом.","mail":"Або поштою: support@gennect.cc"}},"niches":{"auto":"🚗 Авто","finance":"💳 Фінанси / фінтех","edu":"🎓 Освіта","beauty":"💄 Краса","food":"🍔 Їжа і HoReCa","games":"🎮 Ігри і gambling","realty":"🏠 Нерухомість","other":"✨ Інше"},"geos":{"ua":"🇺🇦 Україна","pl":"🇵🇱 Польща","de":"🇩🇪 Німеччина","us":"🇺🇸 США","gb":"🇬🇧 Британія","world":"🌍 Інші"},"topics":{"auto":[["Лайфхаки для водіїв","48 млн"],["Скільки коштує утримання","31 млн"],["Тест-драйви за 60 секунд","27 млн"],["Тюнінг до і після","22 млн"],["Помилки на дорозі","19 млн"]],"finance":[["Куди зникають гроші","41 млн"],["Інвестиції для новачків","33 млн"],["Крипта простими словами","29 млн"],["Як заощадити на переказах","18 млн"],["Фінансові міфи","15 млн"]],"edu":[["Навички за 7 днів","39 млн"],["AI-інструменти для роботи","36 млн"],["Лайфхаки навчання","24 млн"],["Кар’єра без диплома","21 млн"],["Факти, яких не вчать у школі","17 млн"]],"beauty":[["До і після","52 млн"],["Лайфхаки майстрів","34 млн"],["Тренди сезону","28 млн"],["Догляд за 5 хвилин","20 млн"],["Розбір складу косметики","14 млн"]],"food":[["Рецепти за 5 хвилин","57 млн"],["Секрети шефів","30 млн"],["Скільки коштує страва","23 млн"],["Огляди закладів","19 млн"],["Їжа з усього світу","16 млн"]],"games":[["Епічні моменти","61 млн"],["Найбільші виграші","38 млн"],["Секрети проходження","25 млн"],["Реакції стрімерів","22 млн"],["Новинки індустрії","13 млн"]],"realty":[["Румтури","44 млн"],["Скільки коштує жити тут","29 млн"],["Ремонт до і після","26 млн"],["Помилки покупців","17 млн"],["Інвестиції в нерухомість","12 млн"]],"other":[["Факти, яких ви не знали","45 млн"],["Розбори кейсів","28 млн"],["Відповіді на питання клієнтів","21 млн"],["За лаштунками","18 млн"],["Тренди ніші","15 млн"]]},"templates":{"clean":["Clean","Логотип у кутку, мінімум елементів"],"captions":["Captions","Великі субтитри по центру"],"hook":["Hook","Заголовок-хук зверху + відео"],"brandbar":["Brand bar","Нижня плашка бренду"]},"ctaDefault":"−10% за промокодом GENNECT","months":"{m} міс","discount":{"title":"Знижка за обсяг","none":"Знижки починаються від 10 акаунтів","now":"Ваша знижка {d}","next":"Ще {n} {acc} — і знижка {d}","max":"Максимальна знижка {d} 🎉","toast":"Знижка {d} 🎉","tier":"{n}+ акаунтів","forms":["акаунт","акаунти","акаунтів"],"row":"знижка {d}","note":"Знижка діє на весь пакет щомісяця, поки кількість акаунтів не зменшиться."},"logo":"../assets/logo-mark.png"}</script>
+<script src="../js/app.js?v=cb8a8936d2" defer></script>
+</body>
+</html>

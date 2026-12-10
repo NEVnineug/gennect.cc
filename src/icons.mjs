@@ -3,6 +3,12 @@
 const p = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 
 export const icon = {
+  grid: p('<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>'),
+  film: p('<rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M10.5 9.5v5l4-2.5z"/>'),
+  sliders: p('<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>'),
+  chat: p('<path d="M4 5.5h16v11H9.5L5 20v-3.5H4z"/>'),
+  send: p('<path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/>'),
+  out: p('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/>'),
   arrow: p('<path d="M5 12h14M13 6l6 6-6 6"/>'),
   arrowLeft: p('<path d="M19 12H5M11 6l-6 6 6 6"/>'),
   play: p('<path d="M8 5.5v13l11-6.5z"/>'),
