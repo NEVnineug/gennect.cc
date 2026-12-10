@@ -13,7 +13,7 @@ export default {
   ],
   meta: {
     title: 'Gennect — TikTok & YouTube Shorts automation for business',
-    description: 'A platform that finds content in your niche, edits short videos with your brand, publishes them from hundreds of accounts and shows the results in one dashboard. Done-for-you launch in 2 weeks.',
+    description: 'A platform that finds content in your niche, edits short videos with your brand, publishes them from hundreds of accounts and shows the results in one dashboard. Buy from 1 account, pay monthly.',
     ogImage: 'assets/og-en.jpg',
   },
   nav: {
@@ -28,7 +28,7 @@ export default {
   },
 
   hero: {
-    eyebrow: 'Automation platform + done-for-you launch',
+    eyebrow: 'TikTok & YouTube Shorts automation platform',
     title: 'Automate TikTok and YouTube Shorts — and get <em>millions of organic views</em> every month',
     sub: 'Gennect finds content in your niche, cuts and edits videos with your brand, publishes them from hundreds of accounts on schedule and shows the results in one dashboard. Infrastructure, accounts and warm-up are on us.',
     cta1: 'Try the platform',
@@ -176,21 +176,6 @@ export default {
       { icon: 'report', t: 'Weekly reports', d: 'Views, profile visits, followers and shares in a clear format.' },
       { icon: 'headset', t: 'Dedicated manager', d: 'Briefs, content and reporting — all through one person.' },
     ],
-  },
-
-  managed: {
-    eyebrow: 'Platform + done-for-you',
-    title: 'You get results, not another tool to figure out',
-    sub: 'Gennect is software plus a team. We launch and run the whole infrastructure; you steer the strategy and watch the numbers.',
-    us: {
-      title: 'We handle',
-      items: ['TikTok and YouTube accounts, infrastructure and warm-up', 'Content discovery, cutting, editing and branding', 'Scheduling and publishing across the network', '24/7 monitoring and seamless account replacement', 'Weekly reports and a dedicated manager'],
-    },
-    you: {
-      title: 'From you',
-      items: ['A short brief: product, niche, who you want to reach', 'An offer and link for the profile header', 'Feedback on topics — if you like'],
-      time: 'About 1 hour of your time to start',
-    },
   },
 
   compare: {

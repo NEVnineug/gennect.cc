@@ -225,26 +225,6 @@ function features(c) {
 </section>`;
 }
 
-function managed(c) {
-  const m = c.managed;
-  return `<section class="section section--alt" id="managed">
-  <div class="wrap">
-    ${sectionHead(m)}
-    <div class="split">
-      <div class="split__col split__col--us">
-        <h3>${m.us.title}</h3>
-        <ul class="ticks">${map(m.us.items, (b) => `<li>${icon.check}<span>${b}</span></li>`)}</ul>
-      </div>
-      <div class="split__col">
-        <h3>${m.you.title}</h3>
-        <ul class="ticks ticks--muted">${map(m.you.items, (b) => `<li>${icon.check}<span>${b}</span></li>`)}</ul>
-        <div class="split__time">${icon.clock}<span>${m.you.time}</span></div>
-      </div>
-    </div>
-  </div>
-</section>`;
-}
-
 function compare(c) {
   const m = c.compare;
   return `<section class="section" id="compare">
@@ -529,7 +509,6 @@ ${trust(c)}
 ${problem(c)}
 ${pipeline(c)}
 ${features(c)}
-${managed(c)}
 ${compare(c)}
 ${cases(c)}
 ${calculator(c)}
