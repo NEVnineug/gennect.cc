@@ -67,7 +67,7 @@
   /* ------------------------------------------------------------ state */
   const blank = () => ({
     i: 0, reached: 0, done: false,
-    brand: '', site: '', niche: '', geo: [Object.keys(S.basics.geos)[0]],
+    brand: '', site: '', niche: '', nicheOwn: '', geo: [Object.keys(S.basics.geos)[0]],
     deck: null, idx: 0, kept: [], scanned: false,
     template: 'captions',
     cta: { mode: 'gen', text: '', color: COLORS[0], pos: 'bottom', generated: false, generating: false, img: null, err: '' },
@@ -75,6 +75,8 @@
   let st = blank();
   const brandName = () => st.brand || S.basics.brandPh;
   const handle = () => '@' + (brandName().toLowerCase().replace(/[^a-z0-9а-яіїєґ_.]/gi, '').slice(0, 18) || 'brand');
+  // The niche as the client sees it: their own words when they picked "Other".
+  const nicheName = () => (st.niche === 'other' && st.nicheOwn ? st.nicheOwn : label(NICHES[st.niche] || ''));
   const topicsFor = () => S.topics.list[st.niche] || S.topics.list.other;
   const currentTopic = () => {
     if (st.deck && st.idx < st.deck.length) return st.deck[st.idx][0];
@@ -90,7 +92,7 @@
       <b class="sc-prof__name hl" data-hl="brand">${esc(brandName())}</b>
       <div class="sc-prof__stats"><div><b>12</b><span>${S.phone.following}</span></div><div><b>0</b><span>${S.phone.followers}</span></div><div><b>0</b><span>${S.phone.likes}</span></div></div>
       <span class="sc-prof__follow">${S.phone.follow}</span>
-      <p class="sc-prof__bio">${S.phone.official} ${esc(brandName())}${st.niche ? ` · ${esc(label(NICHES[st.niche]))}` : ''}<br><span class="hl" data-hl="geo">${g}</span></p>
+      <p class="sc-prof__bio">${S.phone.official} ${esc(brandName())}${st.niche ? ` · ${esc(nicheName())}` : ''}<br><span class="hl" data-hl="geo">${g}</span></p>
       <span class="sc-prof__link hl" data-hl="site">${I.link}${esc(st.site || S.basics.sitePh)}</span>
       <div class="sc-prof__grid">${[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => `<i style="--h:${(HUE[st.niche] ?? 45) + i * 14}"></i>`).join('')}</div>
     </div>`;
@@ -132,7 +134,7 @@
       ${t === 'brandbar' ? `<div class="sc-v__bar"><img src="${logo()}" alt="" width="20" height="20"><b>${esc(brandName())}</b><span>${esc(st.site || S.basics.sitePh)}</span></div>` : ''}
       ${banner}
       <div class="sc-v__rail"><span class="sc-v__ava"><img src="${logo()}" alt="" width="30" height="30"></span><span>${I.heart}<em>${live ? '128K' : '24K'}</em></span><span>${I.chat}<em>${live ? '1 204' : '311'}</em></span><span>${I.share}<em>${live ? '8 930' : '940'}</em></span></div>
-      <div class="sc-v__meta"><b>${esc(handle())}</b><p>${esc(topic)} ${st.niche ? '#' + esc(label(NICHES[st.niche]).split(/[\s/]/)[0].toLowerCase()) : ''} #${esc(brandName().toLowerCase().replace(/\s+/g, ''))}</p></div>
+      <div class="sc-v__meta"><b>${esc(handle())}</b><p>${esc(topic)} ${st.niche ? '#' + esc(nicheName().split(/[\s/]/)[0].toLowerCase()) : ''} #${esc(brandName().toLowerCase().replace(/\s+/g, ''))}</p></div>
       <div class="sc-v__progress"><i></i></div>
       ${scanning ? `<div class="sc-scan"><i class="sc-scan__line"></i>${[0, 1, 2, 3].map((i) => `<span class="sc-scan__box" style="--i:${i}"></span>`).join('')}<b>AI</b></div>` : ''}
       ${live ? `<span class="sc-v__live">${S.approve.live}</span><div class="sc-hearts">${[0, 1, 2, 3, 4].map((i) => `<i style="--i:${i}">${I.heart}</i>`).join('')}</div>` : ''}
@@ -156,16 +158,21 @@
             <div><label class="d-label" for="st-brand">${B.brand}</label><input class="input" id="st-brand" maxlength="40" placeholder="${esc(B.brandPh)}" value="${esc(st.brand)}"></div>
             <div><label class="d-label" for="st-site">${B.site}</label><input class="input" id="st-site" maxlength="120" placeholder="${esc(B.sitePh)}" value="${esc(st.site)}"></div>
           </div>
-          <div><span class="d-label">${B.niche}</span><div class="d-options">${Object.entries(NICHES).map(([k, v]) => `<button type="button" class="d-opt" data-niche="${k}" aria-pressed="${k === st.niche}">${v}</button>`).join('')}</div></div>
+          <div><span class="d-label">${B.niche}</span><div class="d-options">${Object.entries(NICHES).map(([k, v]) => `<button type="button" class="d-opt" data-niche="${k}" aria-pressed="${k === st.niche}">${v}</button>`).join('')}</div>
+            <div class="st-own" data-niche-own ${st.niche === 'other' ? '' : 'hidden'}><label class="d-label" for="st-niche-own">${B.nicheOwn}</label><input class="input" id="st-niche-own" maxlength="40" placeholder="${esc(B.nicheOwnPh)}" value="${esc(st.nicheOwn)}"></div></div>
           <div><span class="d-label">${B.geo}</span>${chips(Object.entries(B.geos), (v) => st.geo.includes(v), 'data-geo')}</div>`;
         $('#st-brand', b).addEventListener('input', (e) => { st.brand = e.target.value.trim(); paint('brand'); });
         $('#st-site', b).addEventListener('input', (e) => { st.site = e.target.value.trim(); paint('site'); });
+        $('#st-niche-own', b).addEventListener('input', (e) => { st.nicheOwn = e.target.value.trim(); paint(); });
         b.addEventListener('click', (e) => {
           const n = e.target.closest('[data-niche]');
           if (n) {
             if (st.niche !== n.dataset.niche) { st.deck = null; st.kept = []; st.scanned = false; }
             st.niche = n.dataset.niche;
             $$('[data-niche]', b).forEach((x) => x.setAttribute('aria-pressed', String(x === n)));
+            const own = $('[data-niche-own]', b);
+            own.hidden = st.niche !== 'other';
+            if (!own.hidden) $('input', own).focus();
             paint();
           }
           const g = e.target.closest('[data-geo]');
@@ -423,7 +430,7 @@
         const ctaText = c.mode === 'upload' ? P.ctaUploaded : `«${esc(c.text || S.cta.defaultText)}»`;
         const rows = [
           [R.brand, `${esc(brandName())}${st.site ? ` · ${esc(st.site)}` : ''}`, 0],
-          [R.niche, esc(label(NICHES[st.niche] || '')), 0],
+          [R.niche, esc(nicheName()), 0],
           [R.geo, st.geo.map((g) => S.basics.geos[g]).join(', '), 0],
           [R.accounts, `TikTok ${order.tt} · YouTube ${order.yt} · ${T.demo.checkout.months.replace('{m}', order.months)}`, 1],
           [R.price, `<b>${PR.row.replace('{v}', money(price().total))}</b>${price().discount ? ` · <b class="st-sum__disc">${D.row.replace('{d}', pctFmt(price().discount))}</b>` : ''}${order.months > 1 ? ` · ${PR.term.replace('{m}', order.months).replace('{v}', money(price().total * order.months))}` : ''}`, 1],
@@ -460,14 +467,14 @@
           const ed = e.target.closest('[data-edit]');
           if (ed) go(Number(ed.dataset.edit));
         });
-        const summary = () => `Studio: TT ${order.tt} + YT ${order.yt} · ${order.months}m · $${price().total}/mo${stats().discount ? ` -${stats().discount}%` : ''} · ${label(NICHES[st.niche] || '')} · ${brandName()}`;
+        const summary = () => `Studio: TT ${order.tt} + YT ${order.yt} · ${order.months}m · $${price().total}/mo${stats().discount ? ` -${stats().discount}%` : ''} · ${nicheName()} · ${brandName()}`;
         bindLeadForm($('form', b), summary, () => {
           st.done = true;
           drawSum();
           // Hand the campaign to the dashboard demo (app/), which reads it back.
           try {
             localStorage.setItem('gn:campaign', JSON.stringify({
-              brand: st.brand, site: st.site, niche: st.niche || 'other', geo: st.geo,
+              brand: st.brand, site: st.site, niche: st.niche || 'other', nicheOwn: st.niche === 'other' ? st.nicheOwn : '', geo: st.geo,
               tt: order.tt, yt: order.yt, months: order.months, topics: st.kept, off: [], template: st.template,
               cta: { mode: c.mode, text: c.text, color: c.color, pos: c.pos, img: c.mode === 'upload' ? c.img : null },
             }));
@@ -484,7 +491,7 @@
             const { selectedOffer, ...contact } = payload;
             const data = await postJSON(CHECKOUT_ENDPOINT, {
               ...contact,
-              order: { tiktok: order.tt, youtube: order.yt, months: order.months, discountPercent: stats().discount, priceMonthlyUsd: price().total, niche: st.niche, brand: st.brand, website: st.site },
+              order: { tiktok: order.tt, youtube: order.yt, months: order.months, discountPercent: stats().discount, priceMonthlyUsd: price().total, niche: st.niche === 'other' && st.nicheOwn ? 'other: ' + st.nicheOwn : st.niche, brand: st.brand, website: st.site },
               campaign: { geo: st.geo, topics: st.kept, template: st.template, cta: { mode: c.mode, text: c.text || S.cta.defaultText, color: c.color, position: c.pos, image: c.mode === 'upload' ? c.img : null } },
             });
             if (data && typeof data.paymentUrl === 'string' && data.paymentUrl.startsWith('https://')) {

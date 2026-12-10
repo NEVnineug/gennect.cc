@@ -1088,3 +1088,8 @@ svg { width: 1.15em; height: 1.15em; flex: none; }
 .st-done-spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(255,255,255,.2); border-top-color: var(--accent, #FFC800); animation: st-spin .8s linear infinite; }
 @keyframes st-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .st-done-spin { animation: none; } }
+
+/* studio: own niche when "Other" is picked */
+.st-own { margin-top: 10px; }
+.st-own[hidden] { display: none; }
+.st-own .d-label { margin-bottom: 6px; }
