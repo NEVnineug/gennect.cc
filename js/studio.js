@@ -54,6 +54,8 @@
   const HUE = { auto: 210, finance: 150, edu: 262, beauty: 330, food: 22, games: 285, realty: 190, other: 45 };
   const COLORS = ['#FFC800', '#FFFFFF', '#FF4D4D', '#3DDC84', '#4D7CFF', '#111111'];
   const MIN_TOPICS = 2;
+  const CTA_MAX = 50;
+  const BIO_MAX = 120;
   const D = S.accounts.discount;
   const PR = S.accounts.price;
   const pctFmt = (p) => '−' + p.toLocaleString(T.lang === 'uk' ? 'uk-UA' : 'en-US') + '%';
@@ -68,8 +70,8 @@
   const blank = () => ({
     i: 0, reached: 0, done: false,
     brand: '', site: '', niche: '', nicheOwn: '', geoOwn: '', geo: [Object.keys(S.basics.geos)[0]],
-    deck: null, idx: 0, kept: [], scanned: false,
-    template: 'captions',
+    deck: null, idx: 0, kept: [], own: [], scanned: false,
+    template: 'plate', bio: '',
     cta: { mode: 'gen', text: '', color: COLORS[0], pos: 'bottom', generated: false, generating: false, img: null, err: '' },
   });
   let st = blank();
@@ -79,6 +81,8 @@
   const nicheName = () => (st.niche === 'other' && st.nicheOwn ? st.nicheOwn : label(NICHES[st.niche] || ''));
   // "Other" GEO: the countries the client typed in.
   const geoName = (k) => (k === 'world' && st.geoOwn ? '🌍 ' + st.geoOwn : S.basics.geos[k] || '');
+  // Style previews from the Gennect style library (assets/styles/).
+  const styleSrc = (k, ext) => logo().replace(/logo-mark\.png.*$/, '') + 'styles/' + S.template.items[k][2] + '.' + ext;
   const topicsFor = () => S.topics.list[st.niche] || S.topics.list.other;
   const currentTopic = () => {
     if (st.deck && st.idx < st.deck.length) return st.deck[st.idx][0];
@@ -94,7 +98,7 @@
       <b class="sc-prof__name hl" data-hl="brand">${esc(brandName())}</b>
       <div class="sc-prof__stats"><div><b>12</b><span>${S.phone.following}</span></div><div><b>0</b><span>${S.phone.followers}</span></div><div><b>0</b><span>${S.phone.likes}</span></div></div>
       <span class="sc-prof__follow">${S.phone.follow}</span>
-      <p class="sc-prof__bio">${S.phone.official} ${esc(brandName())}${st.niche ? ` · ${esc(nicheName())}` : ''}<br><span class="hl" data-hl="geo">${g}</span></p>
+      <p class="sc-prof__bio"><span class="hl" data-hl="bio">${st.bio ? esc(st.bio) : `${S.phone.official} ${esc(brandName())}${st.niche ? ` · ${esc(nicheName())}` : ''}`}</span><br><span class="hl" data-hl="geo">${g}</span></p>
       <span class="sc-prof__link hl" data-hl="site">${I.link}${esc(st.site || S.basics.sitePh)}</span>
       <div class="sc-prof__grid">${[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => `<i style="--h:${(HUE[st.niche] ?? 45) + i * 14}"></i>`).join('')}</div>
     </div>`;
@@ -114,7 +118,7 @@
     </div>`;
   }
 
-  function videoScene({ scanning = false, live = false, generating = false } = {}) {
+  function videoScene({ scanning = false, live = false, generating = false, play = false } = {}) {
     const hue = HUE[st.niche] ?? 45;
     const topic = currentTopic();
     const t = st.template;
@@ -129,6 +133,9 @@
     const words = topic.split(' ');
     return `<div class="sc sc--video tpl-${t}${live ? ' is-live' : ''}" style="--hue:${hue}">
       <div class="sc-v__bg"><i></i><i></i><i></i></div>
+      ${S.template.items[t] ? (play
+        ? `<video class="sc-v__media" src="${styleSrc(t, 'mp4')}" poster="${styleSrc(t, 'jpg')}" autoplay muted loop playsinline></video>`
+        : `<img class="sc-v__media" src="${styleSrc(t, 'jpg')}" alt="">`) : ''}
       ${t === 'hook' ? `<div class="sc-v__hook"><b>${esc(topic)}</b><span>${S.template.hookText}</span></div>` : ''}
       <div class="sc-v__tabs"><span>${S.phone.following}</span><b>${S.phone.forYou}</b></div>
       ${t === 'clean' ? `<div class="sc-v__logo"><img src="${logo()}" alt="" width="18" height="18">${esc(brandName())}</div>` : ''}
@@ -160,18 +167,20 @@
             <div><label class="d-label" for="st-brand">${B.brand}</label><input class="input" id="st-brand" maxlength="40" placeholder="${esc(B.brandPh)}" value="${esc(st.brand)}"></div>
             <div><label class="d-label" for="st-site">${B.site}</label><input class="input" id="st-site" maxlength="120" placeholder="${esc(B.sitePh)}" value="${esc(st.site)}"></div>
           </div>
+          <div><label class="d-label st-lbl" for="st-bio">${B.bio}<small class="st-count" data-bio-n>${st.bio.length} / ${BIO_MAX}</small></label><textarea class="input st-bio" id="st-bio" maxlength="${BIO_MAX}" rows="2" placeholder="${esc(B.bioPh)}">${esc(st.bio)}</textarea><small class="st-hint-s">${B.bioHint}</small></div>
           <div><span class="d-label">${B.niche}</span><div class="d-options">${Object.entries(NICHES).map(([k, v]) => `<button type="button" class="d-opt" data-niche="${k}" aria-pressed="${k === st.niche}">${v}</button>`).join('')}</div>
             <div class="st-own" data-niche-own ${st.niche === 'other' ? '' : 'hidden'}><label class="d-label" for="st-niche-own">${B.nicheOwn}</label><input class="input" id="st-niche-own" maxlength="40" placeholder="${esc(B.nicheOwnPh)}" value="${esc(st.nicheOwn)}"></div></div>
           <div><span class="d-label">${B.geo}</span>${chips(Object.entries(B.geos), (v) => st.geo.includes(v), 'data-geo')}
             <div class="st-own" data-geo-own ${st.geo.includes('world') ? '' : 'hidden'}><label class="d-label" for="st-geo-own">${B.geoOwn}</label><input class="input" id="st-geo-own" maxlength="60" placeholder="${esc(B.geoOwnPh)}" value="${esc(st.geoOwn)}"></div></div>`;
         $('#st-brand', b).addEventListener('input', (e) => { st.brand = e.target.value.trim(); paint('brand'); });
         $('#st-site', b).addEventListener('input', (e) => { st.site = e.target.value.trim(); paint('site'); });
+        $('#st-bio', b).addEventListener('input', (e) => { st.bio = e.target.value.replace(/\s+/g, ' ').trim(); $('[data-bio-n]', b).textContent = `${e.target.value.length} / ${BIO_MAX}`; paint('bio'); });
         $('#st-niche-own', b).addEventListener('input', (e) => { st.nicheOwn = e.target.value.trim(); paint(); });
         $('#st-geo-own', b).addEventListener('input', (e) => { st.geoOwn = e.target.value.trim(); paint('geo'); });
         b.addEventListener('click', (e) => {
           const n = e.target.closest('[data-niche]');
           if (n) {
-            if (st.niche !== n.dataset.niche) { st.deck = null; st.kept = []; st.scanned = false; }
+            if (st.niche !== n.dataset.niche) { st.deck = null; st.kept = []; st.own = []; st.scanned = false; }
             st.niche = n.dataset.niche;
             $$('[data-niche]', b).forEach((x) => x.setAttribute('aria-pressed', String(x === n)));
             const own = $('[data-niche-own]', b);
@@ -279,7 +288,7 @@
       scene: () => videoScene({ scanning: !st.scanned }),
       render(b) {
         const P = S.topics;
-        if (!st.deck) { st.deck = topicsFor(); st.idx = 0; }
+        if (!st.deck) { st.deck = topicsFor().slice(); st.idx = 0; }
         b.innerHTML = `${head(P.title, P.sub)}<div class="st-topics" data-topics></div>`;
         const box = $('[data-topics]', b);
         const timers = [];
@@ -300,29 +309,45 @@
           const n = st.deck.length;
           const meta = `<p class="st-topics__meta">${P.scanned.replace('{n}', fmt(12480)).replace('{k}', n)} · <b>${P.picked.replace('{n}', st.kept.length)}</b></p>`;
           if (st.idx < n) {
-            const [title, views] = st.deck[st.idx];
+            const [title, views, ex = []] = st.deck[st.idx];
             box.innerHTML = `${meta}
               <div class="st-cards">
                 ${st.deck.slice(st.idx + 1, st.idx + 3).map((_, i) => `<div class="st-card st-card--back" style="--k:${i + 1}"></div>`).reverse().join('')}
                 <div class="st-card" data-card style="--hue:${(HUE[st.niche] ?? 45) + st.idx * 18}">
-                  <span class="st-card__n">${st.idx + 1} / ${n}</span>
+                  <div class="st-card__top"><span class="st-card__n">${st.idx + 1} / ${n}</span><span class="st-card__v">🔥 ${views} ${P.views}</span></div>
                   <b>${esc(title)}</b>
-                  <span class="st-card__v">🔥 ${views} ${P.views}</span>
+                  ${ex.length ? `<span class="st-card__exl">${P.examples}</span><ul class="st-card__ex">${ex.map((x) => `<li>${I.play}<span>${esc(x)}</span></li>`).join('')}</ul>` : ''}
                 </div>
               </div>
               <div class="st-swipe">
                 <button type="button" class="st-swipe__btn st-swipe__btn--skip" data-skip aria-label="${P.skip}">${I.x}<span>${P.skip}</span></button>
                 <button type="button" class="st-swipe__btn st-swipe__btn--keep" data-keep aria-label="${P.keep}">${I.check}<span>${P.keep}</span></button>
               </div>
-              <p class="st-hint">← ${P.skip} · ${P.keep} →</p>`;
+              <p class="st-hint">← ${P.skip} · ${P.keep} →</p>${all()}`;
           } else {
             box.innerHTML = `${meta}
-              <p class="st-topics__done">${P.done}</p>
-              ${chips(st.deck.map(([t]) => [t, t]), (v) => st.kept.includes(v), 'data-topic')}
-              ${st.kept.length < MIN_TOPICS ? `<p class="form-error">${P.need.replace('{n}', MIN_TOPICS)}</p>` : ''}
-              <button type="button" class="d-link" data-again>${P.again}</button>`;
+              <p class="st-topics__done">${P.done} <button type="button" class="d-link" data-again>${P.again}</button></p>${all()}
+              ${st.kept.length < MIN_TOPICS ? `<p class="form-error">${P.need.replace('{n}', MIN_TOPICS)}</p>` : ''}`;
           }
         };
+        // Every topic of the niche at a glance, plus the client's own topics.
+        const all = () => `<div class="st-all">
+            <span class="d-label">${P.all}</span>
+            ${chips([...st.deck.map(([t]) => [t, t]), ...st.own.map((t) => [t, `${esc(t)} <small>· ${P.own}</small>`])], (v) => st.kept.includes(v), 'data-topic')}
+            <form class="st-all__add" data-own-topic><input class="input" name="t" maxlength="50" placeholder="${esc(P.ownPh)}" aria-label="${esc(P.ownPh)}"><button type="submit" class="btn btn--ghost btn--sm">${I.plus || '+'} ${P.add}</button></form>
+          </div>`;
+        box.addEventListener('submit', (e) => {
+          const f = e.target.closest('[data-own-topic]');
+          if (!f) return;
+          e.preventDefault();
+          const v = f.t.value.trim().replace(/\s+/g, ' ');
+          if (!v) return;
+          const known = [...st.deck.map(([t]) => t), ...st.own];
+          if (!known.some((t) => t.toLowerCase() === v.toLowerCase())) st.own.push(v);
+          if (!st.kept.includes(v)) st.kept.push(v);
+          draw(); paint();
+          $('[data-own-topic] input', box)?.focus();
+        });
         const decide = (keep) => {
           if (!st.scanned || st.idx >= st.deck.length) return;
           const card = $('[data-card]', box);
@@ -354,21 +379,42 @@
     },
     {
       id: 'template',
-      ready: () => !!st.template,
-      scene: () => videoScene(),
+      ready: () => !!S.template.items[st.template],
+      scene: () => videoScene({ play: true }),
       render(b) {
         const P = S.template;
-        b.innerHTML = `${head(P.title, P.sub)}
-          <div class="st-tpls">${Object.entries(P.items).map(([k, [n, d]]) => `<button type="button" class="st-tpl" data-tpl="${k}" aria-pressed="${k === st.template}">
-            <span class="st-tpl__mini tpl-${k}"><i class="m1"></i><i class="m2"></i><i class="m3"></i></span>
-            <b>${n}</b><small>${d}</small></button>`).join('')}</div>`;
+        const all = Object.entries(P.items);
+        let filter = 'all';
+        const kindTag = (kind) => `<span class="st-kind st-kind--${kind}">${P.kinds[kind]}</span>`;
+        const draw = () => {
+          const [n, kind, , d, tags] = P.items[st.template];
+          b.innerHTML = `${head(P.title, P.sub)}
+            <div class="d-tabs st-lib__tabs" role="group">${['all', 'video', 'track'].map((f) => `<button type="button" data-filter="${f}" aria-pressed="${f === filter}">${P.filters[f]} <small>${f === 'all' ? all.length : all.filter(([, v]) => v[1] === f).length}</small></button>`).join('')}</div>
+            <section class="st-lib__info" aria-live="polite">
+              <video class="st-lib__mob" src="${styleSrc(st.template, 'mp4')}" poster="${styleSrc(st.template, 'jpg')}" autoplay muted loop playsinline></video>
+              <div>
+                <div class="st-lib__head"><span class="st-lib__chosen">${P.chosen}</span><b>${n}</b>${kindTag(kind)}</div>
+                <p>${d}</p>
+                <div class="st-lib__tags">${tags.map((x) => `<span>${x}</span>`).join('')}</div>
+                <dl><div><dt>${P.need}</dt><dd>${P.needs[kind]}</dd></div><div><dt>${P.get}</dt><dd>${P.gets[kind]}</dd></div></dl>
+              </div>
+            </section>
+            <div class="st-lib">${all.filter(([, v]) => filter === 'all' || v[1] === filter).map(([k, [nm, kd, , , tg]]) => `<button type="button" class="st-style" data-tpl="${k}" aria-pressed="${k === st.template}">
+              <img src="${styleSrc(k, 'jpg')}" alt="" loading="lazy" width="180" height="320">
+              ${kindTag(kd)}
+              <span class="st-style__txt"><b>${nm}</b><small>${tg.join(' · ')}</small></span></button>`).join('')}</div>`;
+        };
         b.addEventListener('click', (e) => {
+          const f = e.target.closest('[data-filter]');
+          if (f) { filter = f.dataset.filter; draw(); return; }
           const t = e.target.closest('[data-tpl]');
           if (!t) return;
           st.template = t.dataset.tpl;
-          $$('[data-tpl]', b).forEach((x) => x.setAttribute('aria-pressed', String(x === t)));
-          paint();
+          draw(); paint();
+          // On phones the preview sits above the grid: bring it into view.
+          if (matchMedia('(max-width: 760px)').matches) $('.st-lib__info', b).scrollIntoView({ block: 'nearest', behavior: 'smooth' });
         });
+        draw();
       },
     },
     {
@@ -386,7 +432,8 @@
               <button type="button" role="tab" data-mode="upload" aria-pressed="${c.mode === 'upload'}">${I.upload}${P.tabUpload}</button>
             </div>
             ${c.mode === 'gen' ? `
-              <div><label class="d-label" for="st-cta">${P.text}</label><input class="input" id="st-cta" maxlength="48" placeholder="${esc(P.textPh)}" value="${esc(c.text)}"></div>
+              <div><label class="d-label st-lbl" for="st-cta">${P.text}<small class="st-count" data-cta-n>${P.count.replace('{n}', c.text.length).replace('{max}', CTA_MAX)}</small></label><input class="input" id="st-cta" maxlength="${CTA_MAX}" placeholder="${esc(P.textPh)}" value="${esc(c.text)}">
+                <div class="st-ideas"><span class="st-ideas__l">${P.examples}:</span>${chips(P.ideas.map((x) => [x, esc(x)]), (v) => v === c.text, 'data-idea')}</div></div>
               <div><span class="d-label">${P.color}</span><div class="st-swatches">${COLORS.map((col) => `<button type="button" class="st-swatch" data-color="${col}" style="--c:${col}" aria-pressed="${col === c.color}" aria-label="${col}"></button>`).join('')}</div></div>
               <div><span class="d-label">${P.pos}</span>${chips(Object.entries(P.positions), (v) => v === c.pos, 'data-pos')}</div>
               <button type="button" class="btn btn--primary" data-gen ${c.generating ? 'disabled' : ''}>${I.spark}${c.generated ? P.regen : P.gen}</button>`
@@ -398,7 +445,8 @@
               ${c.err ? `<p class="form-error">${c.err}</p>` : ''}
               <div><span class="d-label">${P.pos}</span>${chips(Object.entries(P.positions), (v) => v === c.pos, 'data-pos')}</div>`}`;
           const input = $('#st-cta', b);
-          if (input) input.addEventListener('input', () => { c.text = input.value.trim(); if (c.generated) paint(); });
+          const count = () => { const el = $('[data-cta-n]', b); if (el) el.textContent = P.count.replace('{n}', c.text.length).replace('{max}', CTA_MAX); $$('[data-idea]', b).forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.idea === c.text))); };
+          if (input) input.addEventListener('input', () => { c.text = input.value.trim().slice(0, CTA_MAX); count(); if (c.generated) paint(); });
           const file = $('[data-file]', b);
           if (file) file.addEventListener('change', () => {
             const f = file.files[0];
@@ -414,6 +462,8 @@
           if (m) { c.mode = m.dataset.mode; draw(); paint(); }
           const col = e.target.closest('[data-color]');
           if (col) { c.color = col.dataset.color; $$('[data-color]', b).forEach((x) => x.setAttribute('aria-pressed', String(x === col))); paint(); }
+          const idea = e.target.closest('[data-idea]');
+          if (idea) { c.text = idea.dataset.idea.slice(0, CTA_MAX); const inp = $('#st-cta', b); if (inp) inp.value = c.text; $('[data-cta-n]', b).textContent = P.count.replace('{n}', c.text.length).replace('{max}', CTA_MAX); $$('[data-idea]', b).forEach((x) => x.setAttribute('aria-pressed', String(x === idea))); if (c.generated) paint(); }
           const pos = e.target.closest('[data-pos]');
           if (pos) { c.pos = pos.dataset.pos; $$('[data-pos]', b).forEach((x) => x.setAttribute('aria-pressed', String(x === pos))); paint(); }
           if (e.target.closest('[data-gen]')) {
@@ -434,10 +484,11 @@
         const P = S.approve;
         const R = P.rows;
         const c = st.cta;
-        const tpl = S.template.items[st.template][0];
+        const tpl = (S.template.items[st.template] || [''])[0];
         const ctaText = c.mode === 'upload' ? P.ctaUploaded : `«${esc(c.text || S.cta.defaultText)}»`;
         const rows = [
           [R.brand, `${esc(brandName())}${st.site ? ` · ${esc(st.site)}` : ''}`, 0],
+          ...(st.bio ? [[R.bio, esc(st.bio), 0]] : []),
           [R.niche, esc(nicheName()), 0],
           [R.geo, esc(st.geo.map(geoName).join(', ')), 0],
           [R.accounts, `TikTok ${order.tt} · YouTube ${order.yt} · ${T.demo.checkout.months.replace('{m}', order.months)}`, 1],
@@ -482,7 +533,7 @@
           // Hand the campaign to the dashboard demo (app/), which reads it back.
           try {
             localStorage.setItem('gn:campaign', JSON.stringify({
-              brand: st.brand, site: st.site, niche: st.niche || 'other', nicheOwn: st.niche === 'other' ? st.nicheOwn : '', geo: st.geo, geoOwn: st.geo.includes('world') ? st.geoOwn : '',
+              brand: st.brand, site: st.site, bio: st.bio, niche: st.niche || 'other', nicheOwn: st.niche === 'other' ? st.nicheOwn : '', geo: st.geo, geoOwn: st.geo.includes('world') ? st.geoOwn : '',
               tt: order.tt, yt: order.yt, months: order.months, topics: st.kept, off: [], template: st.template,
               cta: { mode: c.mode, text: c.text, color: c.color, pos: c.pos, img: c.mode === 'upload' ? c.img : null },
             }));
@@ -499,7 +550,7 @@
             const { selectedOffer, ...contact } = payload;
             const data = await postJSON(CHECKOUT_ENDPOINT, {
               ...contact,
-              order: { tiktok: order.tt, youtube: order.yt, months: order.months, discountPercent: stats().discount, priceMonthlyUsd: price().total, niche: st.niche === 'other' && st.nicheOwn ? 'other: ' + st.nicheOwn : st.niche, brand: st.brand, website: st.site },
+              order: { tiktok: order.tt, youtube: order.yt, months: order.months, discountPercent: stats().discount, priceMonthlyUsd: price().total, niche: st.niche === 'other' && st.nicheOwn ? 'other: ' + st.nicheOwn : st.niche, brand: st.brand, website: st.site, bio: st.bio },
               campaign: { geo: st.geo, geoOther: st.geo.includes('world') ? st.geoOwn : '', topics: st.kept, template: st.template, cta: { mode: c.mode, text: c.text || S.cta.defaultText, color: c.color, position: c.pos, image: c.mode === 'upload' ? c.img : null } },
             });
             if (data && typeof data.paymentUrl === 'string' && data.paymentUrl.startsWith('https://')) {

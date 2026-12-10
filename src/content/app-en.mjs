@@ -103,7 +103,7 @@ export default {
     title: 'Campaign',
     sub: 'What you set up in the configurator. Changes apply to new videos — published ones stay as they are.',
     saved: 'Saved — applies to new videos',
-    brand: 'Brand', name: 'Name', site: 'Website or link', niche: 'Niche', geo: 'GEO',
+    brand: 'Brand', name: 'Name', bio: 'Profile description', bioPh: 'The best service for automating traffic from social media. Tap the link in our bio', site: 'Website or link', niche: 'Niche', geo: 'GEO',
     topics: 'Topics', topicsSub: 'Turn a topic off and we stop sourcing content for it.',
     addTopic: 'Your own topic', addTopicPh: 'E.g. customer reviews',
     template: 'Video template',

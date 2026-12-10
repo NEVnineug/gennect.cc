@@ -52,11 +52,13 @@
   const WARM = 14;
 
   const camp = Object.assign({
-    brand: '', site: '', niche: 'edu', nicheOwn: '', geoOwn: '', geo: ['ua'], tt: 6, yt: 4, months: 1,
-    topics: [], off: [], template: 'captions',
+    brand: '', site: '', niche: 'edu', nicheOwn: '', geoOwn: '', bio: '', geo: ['ua'], tt: 6, yt: 4, months: 1,
+    topics: [], off: [], template: 'plate',
     cta: { mode: 'gen', text: '', color: COLORS[0], pos: 'bottom', img: null },
   }, read(KEY) || {});
   if (!T.topics[camp.niche]) camp.niche = 'other';
+  if (!T.templates[camp.template]) camp.template = 'plate';
+  const styleImg = (k) => T.logo.replace(/logo-mark\.png.*$/, '') + 'styles/' + T.templates[k][2] + '.jpg';
   if (!camp.topics.length) camp.topics = T.topics[camp.niche].slice(0, 3).map((t) => t[0]);
   camp.off = camp.off || [];
   camp.cta = Object.assign({ mode: 'gen', text: '', color: COLORS[0], pos: 'bottom', img: null }, camp.cta || {});
@@ -194,6 +196,7 @@
       : `<span class="vt__cta vt__cta--${camp.cta.pos}" style="--c:${camp.cta.color};--ink:${['#FFFFFF', '#FFC800', '#3DDC84'].includes(camp.cta.color) ? '#111' : '#fff'}"><img src="${T.logo}" alt="" width="12" height="12">${esc(ctaText())}</span>`;
     return `<div class="vt tpl-${t}${big ? ' vt--big' : ''}" style="--hue:${hue + ((v.n * 23) % 60)}">
       <span class="vt__bg"><i></i><i></i></span>
+      <img class="vt__media" src="${styleImg(t)}" alt="" loading="lazy">
       ${t === 'hook' ? `<span class="vt__hook">${esc(v.topic)}</span>` : ''}
       ${t === 'captions' ? `<span class="vt__caps">${esc(v.topic)}</span>` : ''}
       ${t === 'clean' ? `<span class="vt__logo"><img src="${T.logo}" alt="" width="12" height="12">${esc(brandName())}</span>` : ''}
@@ -417,6 +420,7 @@
           <section class="card camp-brand">
             <h3 class="card__t">${C.brand}</h3>
             <div class="field"><label for="c-brand">${C.name}</label><input class="input" id="c-brand" data-c="brand" maxlength="60" value="${esc(camp.brand)}" placeholder="${esc(brandName())}"></div>
+            <div class="field"><label for="c-bio">${C.bio}</label><textarea class="input" id="c-bio" data-c="bio" maxlength="120" rows="2" placeholder="${esc(C.bioPh)}">${esc(camp.bio)}</textarea></div>
             <div class="field"><label for="c-site">${C.site}</label><input class="input" id="c-site" data-c="site" maxlength="120" value="${esc(camp.site)}" placeholder="example.com"></div>
             <div class="camp-tags"><span class="d-label">${C.niche}</span><span class="chip">${esc(camp.niche === 'other' && camp.nicheOwn ? camp.nicheOwn : label(T.niches[camp.niche] || ''))}</span><span class="d-label">${C.geo}</span>${camp.geo.map((g) => `<span class="chip">${esc(g === 'world' && camp.geoOwn ? '🌍 ' + camp.geoOwn : T.geos[g] || g)}</span>`).join('')}</div>
           </section>
@@ -440,10 +444,10 @@
             <div class="camp-look__row">
               <div class="camp-look__pv">${thumb(sample, { stat: false })}</div>
               <div class="camp-look__opts">
-                <div class="tpl-opts" role="radiogroup" aria-label="${esc(C.template)}">${Object.entries(T.templates).map(([k, [n, dsc]]) => `<button type="button" role="radio" class="tpl-opt" data-tpl="${k}" aria-checked="${camp.template === k}"><b>${n}</b><small>${dsc}</small></button>`).join('')}</div>
+                <div class="tpl-opts" role="radiogroup" aria-label="${esc(C.template)}">${Object.entries(T.templates).map(([k, [n, , , , tags]]) => `<button type="button" role="radio" class="tpl-opt" data-tpl="${k}" aria-checked="${camp.template === k}"><img src="${styleImg(k)}" alt="" loading="lazy"><span><b>${n}</b><small>${tags.join(' · ')}</small></span></button>`).join('')}</div>
                 <h4 class="d-label camp-look__h">${C.cta}</h4>
                 ${camp.cta.mode === 'upload' && camp.cta.img ? `<p class="card__s">${C.ctaImg}</p>` : `
-                <div class="field"><label for="c-cta">${C.ctaText}</label><input class="input" id="c-cta" data-cta maxlength="60" value="${esc(camp.cta.text)}" placeholder="${esc(T.ctaDefault)}"></div>
+                <div class="field"><label for="c-cta">${C.ctaText}</label><input class="input" id="c-cta" data-cta maxlength="50" value="${esc(camp.cta.text)}" placeholder="${esc(T.ctaDefault)}"></div>
                 <span class="d-label">${C.color}</span>
                 <div class="st-swatches">${COLORS.map((c) => `<button type="button" class="st-swatch" data-color="${c}" style="--c:${c}" aria-pressed="${c === camp.cta.color}" aria-label="${c}"></button>`).join('')}</div>`}
               </div>
