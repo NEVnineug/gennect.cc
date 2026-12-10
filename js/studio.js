@@ -67,7 +67,7 @@
   /* ------------------------------------------------------------ state */
   const blank = () => ({
     i: 0, reached: 0, done: false,
-    brand: '', site: '', niche: '', nicheOwn: '', geo: [Object.keys(S.basics.geos)[0]],
+    brand: '', site: '', niche: '', nicheOwn: '', geoOwn: '', geo: [Object.keys(S.basics.geos)[0]],
     deck: null, idx: 0, kept: [], scanned: false,
     template: 'captions',
     cta: { mode: 'gen', text: '', color: COLORS[0], pos: 'bottom', generated: false, generating: false, img: null, err: '' },
@@ -77,6 +77,8 @@
   const handle = () => '@' + (brandName().toLowerCase().replace(/[^a-z0-9а-яіїєґ_.]/gi, '').slice(0, 18) || 'brand');
   // The niche as the client sees it: their own words when they picked "Other".
   const nicheName = () => (st.niche === 'other' && st.nicheOwn ? st.nicheOwn : label(NICHES[st.niche] || ''));
+  // "Other" GEO: the countries the client typed in.
+  const geoName = (k) => (k === 'world' && st.geoOwn ? '🌍 ' + st.geoOwn : S.basics.geos[k] || '');
   const topicsFor = () => S.topics.list[st.niche] || S.topics.list.other;
   const currentTopic = () => {
     if (st.deck && st.idx < st.deck.length) return st.deck[st.idx][0];
@@ -85,7 +87,7 @@
 
   /* ------------------------------------------------------------ phone scenes */
   function profileScene() {
-    const g = st.geo.map((k) => (S.basics.geos[k] || '').split(' ')[0]).join(' ');
+    const g = st.geo.map((k) => (k === 'world' && st.geoOwn ? geoName(k) : (S.basics.geos[k] || '').split(' ')[0])).join(' ');
     return `<div class="sc sc--profile">
       <div class="sc-prof__top"><span>${esc(handle())}</span></div>
       <div class="sc-prof__ava"><img src="${logo()}" alt="" width="44" height="44"></div>
@@ -160,10 +162,12 @@
           </div>
           <div><span class="d-label">${B.niche}</span><div class="d-options">${Object.entries(NICHES).map(([k, v]) => `<button type="button" class="d-opt" data-niche="${k}" aria-pressed="${k === st.niche}">${v}</button>`).join('')}</div>
             <div class="st-own" data-niche-own ${st.niche === 'other' ? '' : 'hidden'}><label class="d-label" for="st-niche-own">${B.nicheOwn}</label><input class="input" id="st-niche-own" maxlength="40" placeholder="${esc(B.nicheOwnPh)}" value="${esc(st.nicheOwn)}"></div></div>
-          <div><span class="d-label">${B.geo}</span>${chips(Object.entries(B.geos), (v) => st.geo.includes(v), 'data-geo')}</div>`;
+          <div><span class="d-label">${B.geo}</span>${chips(Object.entries(B.geos), (v) => st.geo.includes(v), 'data-geo')}
+            <div class="st-own" data-geo-own ${st.geo.includes('world') ? '' : 'hidden'}><label class="d-label" for="st-geo-own">${B.geoOwn}</label><input class="input" id="st-geo-own" maxlength="60" placeholder="${esc(B.geoOwnPh)}" value="${esc(st.geoOwn)}"></div></div>`;
         $('#st-brand', b).addEventListener('input', (e) => { st.brand = e.target.value.trim(); paint('brand'); });
         $('#st-site', b).addEventListener('input', (e) => { st.site = e.target.value.trim(); paint('site'); });
         $('#st-niche-own', b).addEventListener('input', (e) => { st.nicheOwn = e.target.value.trim(); paint(); });
+        $('#st-geo-own', b).addEventListener('input', (e) => { st.geoOwn = e.target.value.trim(); paint('geo'); });
         b.addEventListener('click', (e) => {
           const n = e.target.closest('[data-niche]');
           if (n) {
@@ -181,6 +185,10 @@
             st.geo = st.geo.includes(v) ? st.geo.filter((x) => x !== v) : [...st.geo, v];
             if (!st.geo.length) st.geo = [v];
             $$('[data-geo]', b).forEach((x) => x.setAttribute('aria-pressed', String(st.geo.includes(x.dataset.geo))));
+            const own = $('[data-geo-own]', b);
+            const wasHidden = own.hidden;
+            own.hidden = !st.geo.includes('world');
+            if (wasHidden && !own.hidden) $('input', own).focus();
             paint('geo');
           }
         });
@@ -431,7 +439,7 @@
         const rows = [
           [R.brand, `${esc(brandName())}${st.site ? ` · ${esc(st.site)}` : ''}`, 0],
           [R.niche, esc(nicheName()), 0],
-          [R.geo, st.geo.map((g) => S.basics.geos[g]).join(', '), 0],
+          [R.geo, esc(st.geo.map(geoName).join(', ')), 0],
           [R.accounts, `TikTok ${order.tt} · YouTube ${order.yt} · ${T.demo.checkout.months.replace('{m}', order.months)}`, 1],
           [R.price, `<b>${PR.row.replace('{v}', money(price().total))}</b>${price().discount ? ` · <b class="st-sum__disc">${D.row.replace('{d}', pctFmt(price().discount))}</b>` : ''}${order.months > 1 ? ` · ${PR.term.replace('{m}', order.months).replace('{v}', money(price().total * order.months))}` : ''}`, 1],
           [R.topics, st.kept.map(esc).join(', '), 2],
@@ -474,7 +482,7 @@
           // Hand the campaign to the dashboard demo (app/), which reads it back.
           try {
             localStorage.setItem('gn:campaign', JSON.stringify({
-              brand: st.brand, site: st.site, niche: st.niche || 'other', nicheOwn: st.niche === 'other' ? st.nicheOwn : '', geo: st.geo,
+              brand: st.brand, site: st.site, niche: st.niche || 'other', nicheOwn: st.niche === 'other' ? st.nicheOwn : '', geo: st.geo, geoOwn: st.geo.includes('world') ? st.geoOwn : '',
               tt: order.tt, yt: order.yt, months: order.months, topics: st.kept, off: [], template: st.template,
               cta: { mode: c.mode, text: c.text, color: c.color, pos: c.pos, img: c.mode === 'upload' ? c.img : null },
             }));
@@ -492,7 +500,7 @@
             const data = await postJSON(CHECKOUT_ENDPOINT, {
               ...contact,
               order: { tiktok: order.tt, youtube: order.yt, months: order.months, discountPercent: stats().discount, priceMonthlyUsd: price().total, niche: st.niche === 'other' && st.nicheOwn ? 'other: ' + st.nicheOwn : st.niche, brand: st.brand, website: st.site },
-              campaign: { geo: st.geo, topics: st.kept, template: st.template, cta: { mode: c.mode, text: c.text || S.cta.defaultText, color: c.color, position: c.pos, image: c.mode === 'upload' ? c.img : null } },
+              campaign: { geo: st.geo, geoOther: st.geo.includes('world') ? st.geoOwn : '', topics: st.kept, template: st.template, cta: { mode: c.mode, text: c.text || S.cta.defaultText, color: c.color, position: c.pos, image: c.mode === 'upload' ? c.img : null } },
             });
             if (data && typeof data.paymentUrl === 'string' && data.paymentUrl.startsWith('https://')) {
               window.location.href = data.paymentUrl;

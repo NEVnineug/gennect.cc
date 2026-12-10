@@ -52,7 +52,7 @@
   const WARM = 14;
 
   const camp = Object.assign({
-    brand: '', site: '', niche: 'edu', nicheOwn: '', geo: ['ua'], tt: 6, yt: 4, months: 1,
+    brand: '', site: '', niche: 'edu', nicheOwn: '', geoOwn: '', geo: ['ua'], tt: 6, yt: 4, months: 1,
     topics: [], off: [], template: 'captions',
     cta: { mode: 'gen', text: '', color: COLORS[0], pos: 'bottom', img: null },
   }, read(KEY) || {});
@@ -418,7 +418,7 @@
             <h3 class="card__t">${C.brand}</h3>
             <div class="field"><label for="c-brand">${C.name}</label><input class="input" id="c-brand" data-c="brand" maxlength="60" value="${esc(camp.brand)}" placeholder="${esc(brandName())}"></div>
             <div class="field"><label for="c-site">${C.site}</label><input class="input" id="c-site" data-c="site" maxlength="120" value="${esc(camp.site)}" placeholder="example.com"></div>
-            <div class="camp-tags"><span class="d-label">${C.niche}</span><span class="chip">${esc(camp.niche === 'other' && camp.nicheOwn ? camp.nicheOwn : label(T.niches[camp.niche] || ''))}</span><span class="d-label">${C.geo}</span>${camp.geo.map((g) => `<span class="chip">${esc(T.geos[g] || g)}</span>`).join('')}</div>
+            <div class="camp-tags"><span class="d-label">${C.niche}</span><span class="chip">${esc(camp.niche === 'other' && camp.nicheOwn ? camp.nicheOwn : label(T.niches[camp.niche] || ''))}</span><span class="d-label">${C.geo}</span>${camp.geo.map((g) => `<span class="chip">${esc(g === 'world' && camp.geoOwn ? '🌍 ' + camp.geoOwn : T.geos[g] || g)}</span>`).join('')}</div>
           </section>
           <section class="card camp-plan">
             <h3 class="card__t">${C.plan}</h3>

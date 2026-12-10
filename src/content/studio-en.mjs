@@ -20,6 +20,7 @@ export default {
     site: 'Website or link', sitePh: 'yourbrand.com',
     niche: 'Niche',
     nicheOwn: 'Your niche', nicheOwnPh: 'E.g. veterinary clinics',
+    geoOwn: 'Which countries?', geoOwnPh: 'E.g. Canada, Czechia, Kazakhstan',
     geo: 'Where is your audience?',
     geos: { us: '🇺🇸 USA', gb: '🇬🇧 UK', de: '🇩🇪 Germany', pl: '🇵🇱 Poland', ua: '🇺🇦 Ukraine', world: '🌍 Other' },
     why: ['Your brand name goes into account names and videos', 'Your website becomes the clickable link in every profile', 'Niche and GEO decide whose feed the videos land in'],
