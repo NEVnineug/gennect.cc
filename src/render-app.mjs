@@ -12,7 +12,7 @@ export function renderApp(c, { version, base }) {
   const v = (f) => `${base}${f}?v=${version}`;
   const csp = [
     "default-src 'none'", "base-uri 'none'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data:", "font-src 'self'", "connect-src 'none'",
+    "img-src 'self' data:", "font-src 'self'", 'connect-src https://app.gennect.cc',
     "form-action 'none'", "object-src 'none'", 'upgrade-insecure-requests',
   ].join('; ');
   const i18n = {
@@ -54,6 +54,11 @@ export function renderApp(c, { version, base }) {
     <button type="button" data-stage="start">${A.demo.stages.start}</button>
     <button type="button" data-stage="month">${A.demo.stages.month}</button>
   </div>
+</div>
+<div class="app-alert" data-pending hidden role="status">
+  <span class="app-alert__ic" aria-hidden="true">!</span>
+  <p data-pending-text>${A.pending.text}</p>
+  <button type="button" class="btn btn--primary btn--sm" data-pending-retry>${A.pending.retry}</button>
 </div>
 <div class="app">
   <aside class="app-side">

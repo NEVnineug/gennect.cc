@@ -442,6 +442,7 @@ function overlays(c) {
       <footer class="studio__foot">
         <button class="btn btn--ghost" type="button" data-st-back>${icon.arrowLeft}${c.studio.back}</button>
         <button class="btn btn--ghost studio__pv" type="button" data-st-preview>${icon.eye}${c.studio.preview}</button>
+        <div class="studio__sum" data-st-sum hidden aria-live="polite"><b data-st-sum-v></b><small data-st-sum-s></small></div>
         <button class="btn btn--primary" type="button" data-st-next>${c.studio.next}${icon.arrow}</button>
       </footer>
     </section>

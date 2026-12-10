@@ -362,3 +362,11 @@
   .app-modal { padding: 0; place-items: end stretch; }
   .app-modal__panel { width: 100%; border-radius: 24px 24px 0 0; max-height: 92vh; padding: 24px 18px calc(24px + env(safe-area-inset-bottom)); }
 }
+
+/* pending lead (configurator could not reach the server) */
+.app-alert { display: flex; align-items: center; gap: 12px; padding: 10px 20px; background: rgba(255,200,0,.08); border-bottom: 1px solid rgba(255,200,0,.28); font-size: 13.5px; }
+.app-alert[hidden] { display: none; }
+.app-alert p { margin: 0; flex: 1; color: var(--text, #fff); }
+.app-alert__ic { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--accent, #FFC800); color: #060607; font-weight: 800; font-size: 13px; }
+.app-alert .btn { flex: none; white-space: nowrap; }
+@media (max-width: 640px) { .app-alert { flex-wrap: wrap; padding: 10px 14px; } .app-alert p { flex-basis: calc(100% - 34px); } .app-alert .btn { margin-left: 34px; } }

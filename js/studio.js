@@ -12,7 +12,7 @@
 (() => {
   'use strict';
   const GN = window.GN;
-  const { T, $, $$, fmt, openModal, closeModal, bindLeadForm, postJSON, FORM_ENDPOINT, CHECKOUT_ENDPOINT, order, stats, mountOrder, DISCOUNTS, discountFor, nextDiscount, onOrder, setOrder } = GN;
+  const { T, $, $$, fmt, openModal, closeModal, bindLeadForm, postJSON, FORM_ENDPOINT, CHECKOUT_ENDPOINT, order, stats, mountOrder, DISCOUNTS, discountFor, nextDiscount, onOrder, setOrder, PRICES, price, money } = GN;
   const S = T.studio;
   const L = T.lead;
   const NICHES = T.demo.content.niches;
@@ -55,6 +55,7 @@
   const COLORS = ['#FFC800', '#FFFFFF', '#FF4D4D', '#3DDC84', '#4D7CFF', '#111111'];
   const MIN_TOPICS = 2;
   const D = S.accounts.discount;
+  const PR = S.accounts.price;
   const pctFmt = (p) => '−' + p.toLocaleString(T.lang === 'uk' ? 'uk-UA' : 'en-US') + '%';
   const accWord = (n) => {
     const [one, few, many] = D.forms;
@@ -185,23 +186,47 @@
       render(b) {
         b.innerHTML = `${head(S.accounts.title, S.accounts.sub)}<div class="st-order"></div>
           <section class="st-disc" data-disc aria-live="polite">
-            <div class="st-disc__top"><span class="d-label">${D.title}</span><b class="st-disc__now" data-disc-now></b></div>
-            <ol class="st-disc__tiers">${DISCOUNTS.map(([n, p]) => `<li><button type="button" data-disc-tier="${n}" aria-label="${D.tier.replace('{n}', n)}"><b>${pctFmt(p)}</b><span>${n}+</span></button></li>`).join('')}</ol>
-            <div class="st-disc__bar"><i data-disc-bar></i></div>
-            <p class="st-disc__msg" data-disc-msg></p>
-            <p class="st-disc__note">${D.note}</p>
+            <div class="st-disc__top"><span class="d-label">${PR.title}</span>
+              <div class="d-tabs st-term" role="group" aria-label="${esc(PR.termLabel)}">${[1, 3, 6].map((m) => `<button type="button" data-ob-term="${m}" aria-pressed="false">${T.demo.checkout.months.replace('{m}', m)}</button>`).join('')}</div>
+              <span class="st-disc__badge" data-disc-now></span></div>
+            <dl class="st-price">
+              <div>${pf('tiktok')}<dt>TikTok · <span data-p-tt-n></span></dt><dd data-p-tt></dd></div>
+              <div>${pf('youtube')}<dt>YouTube · <span data-p-yt-n></span></dt><dd data-p-yt></dd></div>
+              <div class="st-price__disc" data-p-disc-row><dt data-p-disc-l></dt><dd data-p-disc></dd></div>
+              <div class="st-price__total"><dt>${PR.total}<small data-p-sub></small></dt><dd data-p-total></dd></div>
+            </dl>
+            <div class="st-disc__lad">
+              <span class="d-label">${D.title}</span>
+              <ol class="st-disc__tiers">${DISCOUNTS.map(([n, p]) => `<li><button type="button" data-disc-tier="${n}" aria-label="${D.tier.replace('{n}', n)}"><b>${pctFmt(p)}</b><span>${n}+</span></button></li>`).join('')}</ol>
+              <div class="st-disc__bar"><i data-disc-bar></i></div>
+              <p class="st-disc__msg" data-disc-msg></p>
+            </div>
           </section>`;
         const box = $('.st-order', b);
         box.appendChild($('#tpl-order').content.cloneNode(true));
-        const off = mountOrder(box);
+        // The term picker lives in the price card here (it changes the total).
+        const term = $('.ob [data-ob-term]', box);
+        if (term) term.closest('.d-chips').parentElement.remove();
         const disc = $('[data-disc]', b);
+        box.appendChild(disc);
+        const off = mountOrder(box);
         const max = DISCOUNTS[DISCOUNTS.length - 1][0];
         let lastD = stats().discount;
         const draw = () => {
           const s = stats();
           const n = s.accounts;
           const nx = nextDiscount(n);
-          $('[data-disc-now]', disc).textContent = s.discount ? pctFmt(s.discount) : '0%';
+          const pr = price();
+          $('[data-disc-now]', disc).textContent = s.discount ? pctFmt(s.discount) : '';
+          $('[data-p-tt-n]', disc).textContent = PR.line.replace('{n}', order.tt).replace('{p}', money(PRICES.tt));
+          $('[data-p-yt-n]', disc).textContent = PR.line.replace('{n}', order.yt).replace('{p}', money(PRICES.yt));
+          $('[data-p-tt]', disc).textContent = money(order.tt * PRICES.tt);
+          $('[data-p-yt]', disc).textContent = money(order.yt * PRICES.yt);
+          $('[data-p-disc-row]', disc).hidden = !s.discount;
+          $('[data-p-disc-l]', disc).textContent = PR.discount.replace('{d}', pctFmt(s.discount));
+          $('[data-p-disc]', disc).textContent = money(-pr.save);
+          $('[data-p-total]', disc).textContent = money(pr.total);
+          $('[data-p-sub]', disc).textContent = [n ? PR.perAcc.replace('{v}', money(pr.total / n)) : '', order.months > 1 ? PR.term.replace('{m}', order.months).replace('{v}', money(pr.total * order.months)) : ''].filter(Boolean).join(' · ');
           disc.classList.toggle('is-on', s.discount > 0);
           $$('[data-disc-tier]', disc).forEach((t) => {
             const from = Number(t.dataset.discTier);
@@ -400,7 +425,8 @@
           [R.brand, `${esc(brandName())}${st.site ? ` · ${esc(st.site)}` : ''}`, 0],
           [R.niche, esc(label(NICHES[st.niche] || '')), 0],
           [R.geo, st.geo.map((g) => S.basics.geos[g]).join(', '), 0],
-          [R.accounts, `TikTok ${order.tt} · YouTube ${order.yt} · ${T.demo.checkout.months.replace('{m}', order.months)}${stats().discount ? ` · <b class="st-sum__disc">${D.row.replace('{d}', pctFmt(stats().discount))}</b>` : ''}`, 1],
+          [R.accounts, `TikTok ${order.tt} · YouTube ${order.yt} · ${T.demo.checkout.months.replace('{m}', order.months)}`, 1],
+          [R.price, `<b>${PR.row.replace('{v}', money(price().total))}</b>${price().discount ? ` · <b class="st-sum__disc">${D.row.replace('{d}', pctFmt(price().discount))}</b>` : ''}${order.months > 1 ? ` · ${PR.term.replace('{m}', order.months).replace('{v}', money(price().total * order.months))}` : ''}`, 1],
           [R.topics, st.kept.map(esc).join(', '), 2],
           [R.template, tpl, 3],
           [R.cta, ctaText, 4],
@@ -428,15 +454,16 @@
             <p>${P.doneText}</p>
             <ol class="d-next">${P.doneSteps.map((t) => `<li>${t}</li>`).join('')}</ol>
             <div class="st-done-act"><a class="btn btn--primary btn--lg" href="app/" data-open-panel>${P.openPanel}${I.arrow}</a><button type="button" class="btn btn--ghost btn--lg" data-modal-close>${P.closeDone}</button></div>
-            <p class="st-done-note">${P.panelNote}</p>
+            <p class="st-done-note"><span class="st-done-spin" aria-hidden="true"></span>${P.opening}</p>
           </div>`;
         b.addEventListener('click', (e) => {
           const ed = e.target.closest('[data-edit]');
           if (ed) go(Number(ed.dataset.edit));
         });
-        const summary = () => `Studio: TT ${order.tt} + YT ${order.yt} · ${order.months}m${stats().discount ? ` · -${stats().discount}%` : ''} · ${label(NICHES[st.niche] || '')} · ${brandName()}`;
+        const summary = () => `Studio: TT ${order.tt} + YT ${order.yt} · ${order.months}m · $${price().total}/mo${stats().discount ? ` -${stats().discount}%` : ''} · ${label(NICHES[st.niche] || '')} · ${brandName()}`;
         bindLeadForm($('form', b), summary, () => {
           st.done = true;
+          drawSum();
           // Hand the campaign to the dashboard demo (app/), which reads it back.
           try {
             localStorage.setItem('gn:campaign', JSON.stringify({
@@ -450,12 +477,14 @@
           rail.forEach((r) => r.classList.add('is-done'));
           btnBack.hidden = true;
           $('.sc', screen)?.classList.add('is-celebrate');
+          // Short celebration, then straight into the dashboard.
+          setTimeout(() => { window.location.href = 'app/?welcome=1'; }, 1400);
         }, async (payload) => {
           if (CHECKOUT_ENDPOINT) {
             const { selectedOffer, ...contact } = payload;
             const data = await postJSON(CHECKOUT_ENDPOINT, {
               ...contact,
-              order: { tiktok: order.tt, youtube: order.yt, months: order.months, discountPercent: stats().discount, niche: st.niche, brand: st.brand, website: st.site },
+              order: { tiktok: order.tt, youtube: order.yt, months: order.months, discountPercent: stats().discount, priceMonthlyUsd: price().total, niche: st.niche, brand: st.brand, website: st.site },
               campaign: { geo: st.geo, topics: st.kept, template: st.template, cta: { mode: c.mode, text: c.text || S.cta.defaultText, color: c.color, position: c.pos, image: c.mode === 'upload' ? c.img : null } },
             });
             if (data && typeof data.paymentUrl === 'string' && data.paymentUrl.startsWith('https://')) {
@@ -464,7 +493,17 @@
             }
             return;
           }
-          await postJSON(FORM_ENDPOINT, payload);
+          try { localStorage.removeItem('gn:pending-lead'); } catch (e) { /* ignore */ }
+          try {
+            await Promise.race([
+              postJSON(FORM_ENDPOINT, payload),
+              new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 8000)),
+            ]);
+          } catch (err) {
+            // The lead server did not answer (offline, CORS, timeout). Keep the
+            // request so the dashboard can show it and send it again.
+            try { localStorage.setItem('gn:pending-lead', JSON.stringify(payload)); } catch (e) { /* ignore */ }
+          }
         });
       },
     },
@@ -480,6 +519,15 @@
     if (highlight) $$(`.hl[data-hl="${highlight}"]`, screen).forEach((el) => el.classList.add('is-hl'));
     btnNext.disabled = !step.ready();
   }
+
+  const sumBox = $('[data-st-sum]', root);
+  function drawSum() {
+    const pr = price();
+    sumBox.hidden = st.i < 1 || st.done || pr.base === 0;
+    $('[data-st-sum-v]', sumBox).textContent = money(pr.total) + ' ' + PR.month;
+    $('[data-st-sum-s]', sumBox).textContent = pr.discount ? pctFmt(pr.discount) : '';
+  }
+  onOrder(drawSum);
 
   function showToast(text) {
     toast.textContent = text;
@@ -514,6 +562,7 @@
     btnNext.hidden = !!step.lead;
     btnNext.innerHTML = nextHTML;
     paint();
+    drawSum();
     if (gained) showToast(S.gained.replace('{p}', pct() - before));
     body.focus({ preventScroll: true });
   }

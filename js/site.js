@@ -73,6 +73,20 @@
   const DISCOUNTS = [[10, 5], [20, 7.5], [30, 10], [40, 12.5], [50, 15]];
   const discountFor = (n) => DISCOUNTS.reduce((d, [from, p]) => (n >= from ? p : d), 0);
   const nextDiscount = (n) => DISCOUNTS.find(([from]) => n < from) || null;
+  // List price, USD per account per month (before the volume discount).
+  // Shown in the configurator; the backend must charge the same.
+  const PRICES = { tt: 15, yt: 20 };
+  const price = (o = order) => {
+    const base = o.tt * PRICES.tt + o.yt * PRICES.yt;
+    const discount = discountFor(o.tt + o.yt);
+    const save = Math.round(base * discount) / 100;
+    return { base, discount, save, total: Math.round((base - save) * 100) / 100 };
+  };
+  const money = (v) => {
+    const cents = Math.round(Math.abs(v) * 100);
+    const int = Math.floor(cents / 100), c = cents % 100;
+    return (v < 0 ? '−' : '') + '$' + fmt(int) + (c ? (isUk ? ',' : '.') + String(c).padStart(2, '0') : '');
+  };
   // One shared order; every builder on the page (and in the checkout popup)
   // edits and displays it.
   const order = { tt: 6, yt: 4, months: 1 };
@@ -309,5 +323,5 @@
     if (b) openLead(b.dataset.offer || '', b);
   });
 
-  window.GN = { T, $, $$, fmt, openModal, closeModal, bindLeadForm, openLead, postJSON, FORM_ENDPOINT, CHECKOUT_ENDPOINT, order, stats, mountOrder, orderSummary, DISCOUNTS, discountFor, nextDiscount, onOrder, setOrder };
+  window.GN = { T, $, $$, fmt, openModal, closeModal, bindLeadForm, openLead, postJSON, FORM_ENDPOINT, CHECKOUT_ENDPOINT, order, stats, mountOrder, orderSummary, DISCOUNTS, discountFor, nextDiscount, onOrder, setOrder, PRICES, price, money };
 })();

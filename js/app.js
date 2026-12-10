@@ -609,6 +609,35 @@
     if (fresh) { window.scrollTo(0, 0); view.focus({ preventScroll: true }); }
   }
   window.addEventListener('hashchange', render);
+
+  // A lead the configurator could not deliver: show it and let the user resend.
+  const LEAD_URL = 'https://app.gennect.cc/api/leads';
+  const alertEl = $('[data-pending]');
+  const pending = read('gn:pending-lead');
+  if (pending && alertEl) {
+    alertEl.hidden = false;
+    const btn = $('[data-pending-retry]', alertEl);
+    const text = $('[data-pending-text]', alertEl);
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      btn.textContent = A.pending.sending;
+      try {
+        const res = await fetch(LEAD_URL, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(pending) });
+        if (!res.ok) throw new Error('bad status');
+        try { localStorage.removeItem('gn:pending-lead'); } catch (e) { /* ignore */ }
+        alertEl.hidden = true;
+        toast(A.pending.ok);
+      } catch (e) {
+        text.textContent = A.pending.fail;
+        btn.disabled = false;
+        btn.textContent = A.pending.retry;
+      }
+    });
+  }
+  if (/[?&]welcome=1/.test(location.search)) {
+    history.replaceState(null, '', location.pathname + location.hash);
+    setTimeout(() => toast(A.welcome), 300);
+  }
   $$('[data-stage]').forEach((b) => b.addEventListener('click', () => { ui.stage = b.dataset.stage; saveUi(); cache = null; skipped.clear(); approved.clear(); render(); }));
   render();
 })();
